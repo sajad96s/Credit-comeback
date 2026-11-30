@@ -247,7 +247,10 @@ const findItem = id => S.items.find(i => i.id === id);
 const findDispute = id => S.disputes.find(d => d.id === id);
 const itemDone = it => it.status === 'removed' || it.status === 'fixed' || it.status === 'aged';
 const itemName = it => `${it.creditor || TYPES[it.type]}${it.last4 ? ' ••' + it.last4 : ''}`;
-const letterRef = it => `${it.creditor || TYPES[it.type]}${it.last4 ? ' account ending ' + it.last4 : ''}`;
+/* last4 is the last 4 digits, or "517805…" when the report only shows the first digits */
+const acctPartial = it => /…$/.test(it.last4 || '');
+const acctEnd = it => !it.last4 ? '' : acctPartial(it) ? 'number beginning ' + it.last4.replace(/…$/, '') : 'ending ' + it.last4;
+const letterRef = it => `${it.creditor || TYPES[it.type]}${it.last4 ? ' account ' + acctEnd(it) : ''}`;
 const bureausOf = it => ['eq','ex','tu'].filter(b => it.bureaus && it.bureaus[b]);
 const toName = (it, to) => BUREAUS[to] ? BUREAUS[to].name : to === 'collector' ? (it.collector || 'Collection agency') : (it.creditor || 'Creditor');
 function badge(it, to){
@@ -405,7 +408,7 @@ function itemLines(it){
   const L = [];
   L.push(`Company: ${it.creditor || '[company name]'}`);
   if(it.collector && (it.type==='collection' || it.type==='medical')) L.push(`Collection agency: ${it.collector}`);
-  if(it.last4) L.push(`Account number ending in: ${it.last4}`);
+  if(it.last4) L.push(acctPartial(it) ? `Account number as shown on my report: ${it.last4.replace(/…$/, '')}…` : `Account number ending in: ${it.last4}`);
   if(it.type === 'inquiry') L.push(`Inquiry date: ${it.dofd ? fmtLong(it.dofd) : '[date]'}`);
   else if(it.dofd) L.push(`Date reported: ${fmtLong(it.dofd)}`);
   if(it.amount) L.push(`Amount reported: ${money(it.amount)}`);
@@ -481,7 +484,7 @@ I did not apply for credit with this company and did not authorize it to obtain 
 Under section 604 of the Fair Credit Reporting Act (15 U.S.C. § 1681b), a company may only obtain a credit report for a permissible purpose. Please either send me a copy of the application or authorization you relied on, or ask each credit bureau that shows this inquiry to remove it and send me written confirmation.`;
       enc = proofList(it, {page:true}); break;
     case 'validation809':
-      subject = `Dispute and request for validation${it.last4 ? ', account ending ' + it.last4 : ''}`;
+      subject = `Dispute and request for validation${it.last4 ? ', account ' + acctEnd(it) : ''}`;
       body = `I am responding to your collection notice${it.noticeDate ? ' dated ' + fmtLong(it.noticeDate) : ''}. Under section 809(b) of the Fair Debt Collection Practices Act (15 U.S.C. § 1692g) and Regulation F (12 C.F.R. § 1006.34), I dispute this debt and request verification.
 
 ${itemLines(it)}
@@ -499,7 +502,7 @@ Please stop collection until you send this information. If you report this debt 
       subject = `Goodwill request, ${letterRef(it)}`;
       const story = (it.story || '').trim();
       const what = it.type === 'late' ? 'late payment' : 'negative mark';
-      body = `I am writing to ask for a goodwill adjustment on my account ending ${it.last4 || '____'}. Your company reported a ${what}${it.dofd ? ' for ' + MONTHS_L[Number(it.dofd.slice(5,7))-1] + ' ' + it.dofd.slice(0,4) : ''} to the credit bureaus.
+      body = `I am writing to ask for a goodwill adjustment on my account ${it.last4 ? acctEnd(it) : 'ending ____'}. Your company reported a ${what}${it.dofd ? ' for ' + MONTHS_L[Number(it.dofd.slice(5,7))-1] + ' ' + it.dofd.slice(0,4) : ''} to the credit bureaus.
 
 ${story || '[In one or two sentences, explain honestly what happened, such as a job change, illness, a move, or a missed autopay.]'}
 
@@ -996,7 +999,7 @@ function itemForm(it){
   <label>What kind of item?</label>
   <select id="f_type" onchange="itemFormToggle()">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}" ${it.type===k?'selected':''}>${l}</option>`).join('')}</select>
   <label id="lbl_creditor">Company name</label><input id="f_creditor" value="${esc(it.creditor)}" placeholder="e.g. Capital One">
-  <div ${show(ACCT+',inquiry')}><div class="grid2"><div><label>Account last 4</label><input id="f_last4" inputmode="numeric" maxlength="6" value="${esc(it.last4)}"></div><div><label>Amount</label><input id="f_amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="$"></div></div>
+  <div ${show(ACCT+',inquiry')}><div class="grid2"><div><label>Account # (last 4)</label><input id="f_last4" maxlength="12" value="${esc(it.last4)}"></div><div><label>Amount</label><input id="f_amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="$"></div></div>
   <label id="lbl_dofd">Date of first late payment</label><input id="f_dofd" type="date" value="${esc(it.dofd)}"></div>
   <div ${show('collection,medical')}><label>Collection agency (who's collecting now)</label><input id="f_collector" value="${esc(it.collector)}" placeholder="e.g. Midland Credit"><label>Collector's mailing address</label><textarea id="f_collectorAddr" placeholder="From its letter or your report">${esc(it.collectorAddr)}</textarea></div>
   <div ${show(ACCT+',inquiry')}><label id="lbl_credAddr">Company's dispute address</label><textarea id="f_creditorAddr" placeholder="Printed on your report next to the account">${esc(it.creditorAddr)}</textarea></div>
@@ -1211,6 +1214,7 @@ async function scanCardShots(input){
 function findReport(id){ return S.reports.find(r => r.id === id); }
 function scanSheet(rid, scrollTo){
   const r = (rid && findReport(rid)) || S.reports[0];
+  refreshReport(r);
   openSheet(S.reports.length ? 'My reports' : 'Scan my report', `
     ${S.reports.length ? `<label style="margin-top:0">Saved on this phone</label>
     <div class="list">${S.reports.map(x => { const done = x.hits.filter(h => h.itemId && findItem(h.itemId)).length;
@@ -1237,12 +1241,7 @@ async function scanFile(input){
     } else if(/pdf$/i.test(f.name) || f.type === 'application/pdf'){
       if(!window.pdfjsLib){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
       const pdf = await window.pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
-      for(let i=1;i<=pdf.numPages;i++){
-        const pg = await pdf.getPage(i); const tc = await pg.getTextContent();
-        let lastY = null, line = [];
-        tc.items.forEach(t => { const y = Math.round(t.transform[5]); if(lastY !== null && Math.abs(y-lastY) > 2){ text += line.join(' ') + '\n'; line = []; } line.push(t.str); lastY = y; });
-        text += line.join(' ') + '\n\n';
-      }
+      text = await pdfToText(pdf);
     } else text = await f.text();
     analyze(text, name);
     input.value = '';
@@ -1256,6 +1255,320 @@ const PATTERNS = [
   ['inquiry', /\binquir/i],
   ['other', /bankrupt|judgment|foreclos|derogatory|adverse|settled\s+for\s+less|\bpast\s+due\b/i]
 ];
+/* PDF text, line by line, with a tab where there's a wide gap between columns */
+async function pdfToText(pdf){
+  let text = '';
+  for(let i = 1; i <= pdf.numPages; i++){
+    const pg = await pdf.getPage(i), tc = await pg.getTextContent();
+    const items = tc.items.filter(t => t.str && t.str.trim()).map(t => ({x: t.transform[4], y: t.transform[5], w: t.width || 0, s: t.str}));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    items.forEach(it => { const ln = lines[lines.length - 1]; if(ln && Math.abs(ln.y - it.y) <= 3) ln.items.push(it); else lines.push({y: it.y, items: [it]}); });
+    lines.forEach(ln => {
+      ln.items.sort((a, b) => a.x - b.x);
+      let s = '', end = null;
+      ln.items.forEach(it => { if(end !== null){ const gap = it.x - end; s += gap > 12 ? '\t' : (gap > 1.5 && !/\s$/.test(s) && !/^\s/.test(it.s)) ? ' ' : ''; } s += it.s; end = it.x + it.w; });
+      text += s + '\n';
+    });
+    text += '\n';
+  }
+  return text;
+}
+
+/* ===== Report parser: reads each account as one block and fills the item form ===== */
+const PARSER_V = 2;
+const MON_IX = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+const pad2 = n => String(n).padStart(2, '0');
+function toISO(s){
+  s = String(s || '');
+  let m = s.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
+  if(m){ let y = +m[3]; if(y < 100) y += y > 50 ? 1900 : 2000; if(+m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) return `${y}-${pad2(m[1])}-${pad2(m[2])}`; }
+  m = s.match(/\b(\d{4})-(\d{1,2})(?:-(\d{1,2}))?\b/); if(m && +m[2] >= 1 && +m[2] <= 12) return `${m[1]}-${pad2(m[2])}-${pad2(m[3] || 1)}`;
+  m = s.match(/\b(\d{1,2})\/(\d{4})\b/); if(m && +m[1] >= 1 && +m[1] <= 12) return `${m[2]}-${pad2(m[1])}-01`;
+  m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(?:(\d{1,2})(?:st|nd|rd|th)?,?\s+)?((?:19|20)\d{2})\b/i);
+  if(m){ const d = m[2] && +m[2] <= 31 ? +m[2] : 1; return `${m[3]}-${pad2(MON_IX[m[1].toLowerCase()])}-${pad2(d)}`; }
+  return '';
+}
+const niceDate = iso => typeof fmtDate === 'function' ? fmtDate(iso) : iso;
+const isoAddYears = (iso, n) => iso ? `${+iso.slice(0,4) + n}${iso.slice(4)}` : '';
+function moneyIn(s){ const m = String(s || '').match(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)/) || String(s || '').match(/^\s*(\d[\d,]*(?:\.\d{2})?)\s*$/); return m ? m[1].replace(/,/g, '') : ''; }
+const blankVal = v => !v || /^[\s\-–—]*$|^(n\/?a|none|not reported|unknown)\.?$/i.test(String(v).trim());
+const ACRO = new Set(['USA','US','NA','N.A.','LLC','INC','FSB','TD','BK','ATT','AT&T','HSBC','PNC','BMO','GM','FCU','CU','LP','LTD','CO','DBA','BBVA','RBC','JPMCB','CBNA','SYNCB','DSNB','THD','MRC','ERC','IC','CCB','CCS','LVNV','NCB','NAVY','SST','FNB','FMS','OSP']);
+function niceName(s){
+  s = String(s || '').replace(/\s+/g, ' ').trim();
+  if(!s || s !== s.toUpperCase()) return s;
+  return s.split(' ').map(w => ACRO.has(w.replace(/[,.]$/, '')) || /\d/.test(w) || (w.length <= 3 && !/[AEIOUY]/.test(w)) ? w : w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+}
+function acctBits(v){
+  const raw = String(v || '').replace(/\s+/g, '').replace(/[^0-9A-Za-z*•.\-]/g, '');
+  if(!raw) return '';
+  const tail = raw.match(/(\d{4})[^0-9]*$/);
+  if(tail && /[Xx*•.]/.test(raw.slice(0, raw.lastIndexOf(tail[1])))) return tail[1];      // ****1234 → 1234
+  const trail = raw.match(/(\d{4,})$/); if(trail) return trail[1].slice(-4);               // 1234567890 → 7890
+  const head = raw.match(/^(\d{2,8})/); if(head) return head[1] + '…';                     // 517805XXXX → 517805…
+  return '';
+}
+
+/* Field labels used by Equifax, Experian and TransUnion reports. Longer labels come first. */
+const LABEL_DEFS = [
+  ['aid', 'Address Identification Number'],
+  ['dofd', 'Date of First Delinquency|Date of 1st Delinquency|First Delinquency Date|Date of First Delinquent Payment|First Delinquency|DOFD'],
+  ['until', 'On Record Until|Estimated month and year this item will be removed|Estimated Removal Date|Estimated Date of Removal|Scheduled to continue on record until|This item is scheduled to continue on record until|Removal Date|Expected Removal Date|Estimated Removal'],
+  ['name', 'Account Name|Creditor Name|Company Name|Furnisher Name|Subscriber Name|Lender Name'],
+  ['acct', 'Account Number|Account No\\.?|Account #|Acct #|Acct No\\.?|Acct\\. No\\.?|Account Ending'],
+  ['orig', 'Original Creditor Name|Original Creditor|Original Lender'],
+  ['sold', 'Company Sold|Sold To|Purchased From|Transferred To'],
+  ['atype', 'Account Type Detail|Account Type|Type of Account|Loan Type|Type'],
+  ['statusDate', 'Status Updated|Date of Status|Status Date'],
+  ['status', 'Account Status|Payment Status|Pay Status|Current Status|Current Payment Status|Status'],
+  ['opened', 'Date Opened|Open Date|Opened'],
+  ['closed', 'Date Closed|Closed Date'],
+  ['balDate', 'Balance Updated|Balance Date'],
+  ['balance', 'Recent Balance|Current Balance|Balance Owed|Amount Owed|Balance'],
+  ['pastDue', 'Amount Past Due|Past Due Amount|Past Due'],
+  ['coAmt', 'Charge[- ]?Off Amount|Amount Charged Off'],
+  ['high', 'Highest Balance|High Balance|High Credit'],
+  ['limit', 'Credit Limit/Original Amount|Credit Limit|Original Amount|Original Balance|Loan Amount'],
+  ['inqDate', 'Inquired on|Inquiry Date|Date of Inquiry|Date of Request|Requested On'],
+  ['addr', 'Mailing Address|Address'],
+  ['phone', 'Phone Number|Telephone|Phone'],
+  ['comments', 'Comments|Comment|Remarks|Remark|Your Statement|Consumer Statement'],
+  ['x', 'Reported Since|Last Reported|Date Reported|Date Updated|Last Updated|Date of Last Activity|Last Activity|Date of Last Payment|Last Payment Date|Last Payment|Recent Payment|Monthly Payment|Scheduled Payment|Terms Frequency|Terms|Responsibility|Account Designator|Creditor Classification|Payment History|Contact Info|Account Info|Account Details|Months Reviewed|Activity Designator|Deferred Payment Start Date|Balloon Payment|Term Duration|Owner'],
+];
+const SINGLE_WORD = /^(Status|Balance|Address|Phone|Comments?|Remarks?|Opened|Type|Terms|Responsibility|Owner|Telephone|DOFD|Past Due|Last Payment|First Delinquency|Removal Date|Account Ending|Amount Owed|Written Off)$/i;
+const LABEL_RX = (() => {
+  const all = [];
+  LABEL_DEFS.forEach(([k, alts]) => alts.split('|').forEach(a => all.push([k, a])));
+  all.sort((a, b) => b[1].length - a[1].length);
+  const multi = all.filter(([, a]) => !SINGLE_WORD.test(a.replace(/\\/g, '')));
+  const single = all.filter(([, a]) => SINGLE_WORD.test(a.replace(/\\/g, '')));
+  const keyOf = {}; all.forEach(([k, a]) => keyOf[a.replace(/\\/g, '').toLowerCase()] = k);
+  return {
+    multi: new RegExp(`(^|\\s)(${multi.map(x => x[1]).join('|')})(?=\\s*:|\\s|$)`, 'gi'),
+    single: new RegExp(`(^|\\t)(${single.map(x => x[1]).join('|')})(?=\\s*:|\\s|$)`, 'gi'),
+    singleColon: new RegExp(`(\\s)(${single.map(x => x[1]).join('|')})(?=\\s*:)`, 'gi'),
+    keyOf
+  };
+})();
+function labelKey(txt){
+  const t = txt.toLowerCase().replace(/\s+/g, ' ');
+  if(LABEL_RX.keyOf[t]) return LABEL_RX.keyOf[t];
+  for(const [k, alts] of LABEL_DEFS) if(new RegExp(`^(${alts})$`, 'i').test(t)) return k;
+  return 'x';
+}
+function segLine(line){
+  const hits = [];
+  const scan = rx => { rx.lastIndex = 0; let m; while((m = rx.exec(line))){ const lab = m[2] || m[3]; const start = m.index + (m[1] ? m[1].length : 0); hits.push({start, end: start + lab.length, key: labelKey(lab)}); if(rx.lastIndex === m.index) rx.lastIndex++; } };
+  scan(LABEL_RX.multi); scan(LABEL_RX.single); scan(LABEL_RX.singleColon);
+  hits.sort((a, b) => a.start - b.start || b.end - a.end);
+  const keep = []; hits.forEach(h => { if(!keep.length || h.start >= keep[keep.length - 1].end) keep.push(h); });
+  if(!keep.length) return {segs: [], plain: line.replace(/\t/g, ' '), pre: ''};
+  const segs = keep.map((h, i) => ({k: h.key, v: line.slice(h.end, i + 1 < keep.length ? keep[i + 1].start : line.length).replace(/^\s*[:\-]?\s*/, '').trim()}));
+  segs.forEach(sg => sg.v = sg.v.replace(/\t/g, ' ').trim());
+  return {segs, plain: null, pre: line.slice(0, keep[0].start).replace(/\t/g, ' ').trim()};
+}
+
+const RX_ZIPLINE = /\b[A-Z][A-Za-z .'\-]+,?\s+[A-Z]{2}\.?\s+\d{5}(?:-\d{4})?\b/;
+const RX_STREET = /^(P\.?\s?O\.?\s*BOX|POB\b|BOX\s+\d|\d+\s+\S+)/i;
+const RX_PHONE = /^\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}$/;
+const isAddrLine = l => RX_ZIPLINE.test(l) || (RX_STREET.test(l) && /[A-Za-z]/.test(l) && l.length <= 60 && !/\$/.test(l)) || /^(SUITE|STE|ATTN|C\/O)\b/i.test(l);
+function splitAddr(a){
+  a = String(a || '').replace(/\s+/g, ' ').trim(); if(!a) return '';
+  return a.replace(/^(.*?\b(?:P\.?\s?O\.?\s*BOX\s+\d+|\d+\s+.*?\b(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|LN|LANE|WAY|PKWY|PARKWAY|HWY|CT|CIR|PL|PLZ|PLAZA|TER|TRL|SQ)\.?(?:\s+(?:STE|SUITE|UNIT|FL|#)\s*\w+)?))\s+(?=[A-Z][A-Za-z .'\-]+,?\s+[A-Z]{2}\.?\s+\d{5})/i, '$1\n');
+}
+const RX_HEADER_HARD = /^(hard inquiries|regular inquiries|credit inquiries|inquiries|requests viewed by others|inquiries shared with others|requests for your credit history|hard credit inquiries)\b/i;
+const RX_HEADER_SOFT = /^(soft inquiries|promotional inquiries|account review inquiries|requests viewed only by you|inquiries not shared|inquiries that do not affect|other inquiries|soft credit inquiries)/i;
+const RX_HEADER_ACCT = /^(accounts|credit accounts|account information|adverse accounts|potentially negative( items| accounts)?|accounts with adverse information|negative accounts|satisfactory accounts|accounts in good standing|collections?( accounts)?|revolving accounts|installment accounts|mortgage accounts|other accounts|open accounts|closed accounts|trade ?lines|real estate|charge-?off accounts)$/i;
+const RX_HEADER_OTHER = /^(personal information|names?( reported)?|addresses( reported)?|employers?|employment|public records|personal statements?|consumer statements?|summary|report summary|credit summary|contact us|dispute|notice to consumers|your rights)/i;
+const RX_LEGEND = /\b30\b.*\b60\b.*\b90\b/;
+const GRID_TOK = /^(OK|C|CUR|ND|NR|-|–|X|\*|30|60|90|120|150|180|CO|CLS|R|V|F|G|B|D|E|I|L|VS|RF|PP|FC|CF|BK|\d{1,2})$/i;
+function gridLates(l){
+  const toks = l.split(/\s+/); if(toks.length < 4) return null;
+  if(!/^((19|20)\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(toks[0])) return null;
+  const rest = toks.slice(1).filter(t => !/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(t) && !/^(19|20)\d{2}$/.test(t));
+  if(!rest.length || !rest.every(t => GRID_TOK.test(t))) return null;
+  return {late: rest.some(t => /^(30|60|90|120|150|180)$/.test(t)), co: rest.some(t => /^(CO|CF)$/i.test(t)), repo: rest.some(t => /^(R|V)$/i.test(t)) && rest.some(t => /^(30|60|90|120|150|180)$/.test(t)), coll: rest.some(t => /^C$/.test(t)) && false};
+}
+const looksName = l => l && l.length >= 3 && l.length <= 60 && /[A-Za-z]{2}/.test(l) && !isAddrLine(l) && !RX_PHONE.test(l) && !/\$|\d{2}\/\d{2}|page \d|^\d+$/i.test(l) && !RX_HEADER_ACCT.test(l) && !RX_HEADER_HARD.test(l) && !RX_HEADER_SOFT.test(l) && !RX_HEADER_OTHER.test(l) && !/^(account|contact|payment) (info|history|details)$/i.test(l);
+
+function parseReport(text){
+  const raw = String(text || '').split('\n').map(s => s.replace(/[ \u00a0\r]+/g, ' ').replace(/ ?\t+ ?/g, '\t').replace(/^\t+|\t+$/g, '').trim()).filter(Boolean);
+  const L = raw.map(t => Object.assign({line: t.replace(/\t/g, ' ')}, segLine(t)));
+  // sections
+  let sec = 'acct';
+  L.forEach(o => {
+    const l = o.line;
+    if(l.length <= 70 && !/\d{2}\/\d{2}/.test(l)){
+      if(RX_HEADER_SOFT.test(l)) sec = 'soft';
+      else if(RX_HEADER_HARD.test(l)) sec = 'hard';
+      else if(RX_HEADER_ACCT.test(l)) sec = 'acct';
+      else if(RX_HEADER_OTHER.test(l)) sec = 'other';
+    }
+    o.sec = sec;
+  });
+  const hasSeg = (o, k) => o.segs.some(s => s.k === k);
+  const out = [];
+
+  /* ---- accounts ---- */
+  const nameAnchored = L.some(o => o.sec === 'acct' && hasSeg(o, 'name'));
+  const anchors = [];
+  L.forEach((o, i) => {
+    if(o.sec !== 'acct') return;
+    if(nameAnchored ? hasSeg(o, 'name') : hasSeg(o, 'acct')) anchors.push(i);
+  });
+  // in name-less layouts, the block starts at the creditor's name line just above its address
+  const starts = anchors.map((a, n) => {
+    if(nameAnchored) return a;
+    const floor = n ? anchors[n - 1] + 1 : 0; let s = a;
+    for(let j = a - 1; j >= Math.max(floor, a - 7); j--){
+      const p = L[j]; if(!p.plain && !hasSeg(p, 'aid') && !hasSeg(p, 'phone') && !hasSeg(p, 'addr')) break;
+      s = j; if(p.plain && looksName(p.plain) && !isAddrLine(p.plain)) break;
+    }
+    return s;
+  });
+  starts.forEach((s, n) => {
+    let e = n + 1 < starts.length ? starts[n + 1] : L.length;
+    for(let j = s + 1; j < e; j++) if(L[j].sec !== 'acct'){ e = j; break; }
+    const blk = L.slice(s, e), f = {}, addrLines = [], plains = [];
+    let lastK = '', addrOpen = 0, g = {late: false, co: false, repo: false};
+    blk.forEach((o, bi) => {
+      if(addrOpen > 0) addrOpen--;
+      if(o.plain != null){
+        if(addrOpen > 0 && f.addr && isAddrLine(o.plain) && f.addr.split('\n').length < 3){ f.addr += '\n' + o.plain; addrOpen = 2; return; }
+        const gl = gridLates(o.plain);
+        if(gl){ g.late = g.late || gl.late; g.co = g.co || gl.co; g.repo = g.repo || gl.repo; lastK = ''; return; }
+        if(lastK === 'addr' && isAddrLine(o.plain)){ f.addr += '\n' + o.plain; return; }
+        if((lastK === 'status' || lastK === 'comments') && o.plain.length < 140 && !isAddrLine(o.plain) && o.plain !== o.plain.toUpperCase() && (/^[a-z$\d(]/.test(o.plain) || !/[.!]$/.test(f[lastK]))){ f[lastK] += ' ' + o.plain; return; }
+        plains.push({l: o.plain, bi}); lastK = ''; return;
+      }
+      if(o.segs.some(sg => sg.k === 'addr')) addrOpen = 2;
+      o.segs.forEach(sg => { if(sg.k === 'x' || sg.k === 'aid'){ lastK = ''; return; } if(blankVal(f[sg.k])) f[sg.k] = sg.v; else if(sg.k === 'comments' && sg.v && !f.comments.includes(sg.v)) f.comments += '. ' + sg.v; lastK = sg.k; });
+    });
+    // creditor name and address printed above "Account Number" (older layouts)
+    let name = !blankVal(f.name) ? f.name : '';
+    if(!name && nameAnchored){ const p = L[s - 1]; if(p && p.plain && looksName(p.plain)) name = p.plain; }
+    plains.forEach(p => { if(isAddrLine(p.l) && p.bi < blk.length / 2 + 3) addrLines.push(p.l); });
+    if(!name){ const p = plains.find(p => looksName(p.l)); if(p) name = p.l; }
+    let addr = !blankVal(f.addr) ? f.addr : addrLines.slice(0, 3).join('\n');
+    addr = addr.split('\n').map(splitAddr).join('\n').trim();
+    const status = blankVal(f.status) ? '' : f.status, comments = blankVal(f.comments) ? '' : f.comments;
+    const atype = blankVal(f.atype) ? '' : f.atype, orig = blankVal(f.orig) ? '' : f.orig;
+    const said = [status, comments, atype].join(' | ');
+    const isLegend = s => RX_LEGEND.test(s);
+    const late = !isLegend(said) && (/\b(30|60|90|120|150|180)\s*(\+\s*)?days?\s*(late|past\s*due|delinquent)|late\s+payments?\b|\bdelinquen|\bwas\s+(30|60|90|120)\b|\bpast\s+due\b(?!\s*\$?0(\.00)?\b)/i.test(said.replace(/never\s+late|never\s+(been\s+)?(past\s+due|delinquent)/ig, ''))) || g.late;
+    const co = /charge[\s-]?off|charged\s+off|written\s+off|profit\s+and\s+loss|bad\s+debt/i.test(said) || g.co || (moneyIn(f.coAmt) && +moneyIn(f.coAmt) > 0);
+    const repo = /reposs/i.test(said) || g.repo;
+    const coll = /collection/i.test(said) || !!orig;
+    const other = /bankrupt|judgment|foreclos|settled|derogatory|voluntary\s+surrender|insurance\s+claim|deed\s+in\s+lieu|short\s+sale/i.test(said);
+    if(!name || !(late || co || repo || coll || other)) return;
+    const type = repo ? 'repo' : coll ? (/medical|hospital|health|clinic|physician|radiology|anesth|ambulance|emergency/i.test(said + ' ' + orig + ' ' + name) ? 'medical' : 'collection') : co ? 'chargeoff' : late ? 'late' : 'other';
+    const fields = {type, bureausFromReport: true};
+    const nm = niceName(name.replace(/\s*\(.*?\)\s*$/, ''));
+    if(type === 'collection' || type === 'medical'){ fields.creditor = orig ? niceName(orig) : nm; fields.collector = nm; fields.collectorAddr = addr; fields.creditorAddr = ''; }
+    else { fields.creditor = nm; fields.creditorAddr = addr; }
+    fields.last4 = acctBits(f.acct);
+    const bal = moneyIn(f.balance), pd = moneyIn(f.pastDue), coAmt = moneyIn(f.coAmt) || moneyIn((status.match(/\$[\d,]+(?:\.\d\d)?\s*(?:written|charged)\s+off/i) || [''])[0]);
+    const pdStatus = moneyIn((status.match(/\$[\d,]+(?:\.\d\d)?\s*past\s+due/i) || [''])[0]);
+    const pos = v => v && +v > 0 ? v : '';
+    fields.amount = type === 'late' ? (pos(pd) || pos(pdStatus) || pos(bal)) : (pos(bal) || pos(coAmt) || pos(pd) || pos(pdStatus) || pos(moneyIn(f.high)) || pos(moneyIn(f.limit)));
+    // date of first delinquency
+    let dofd = toISO(f.dofd), note = '';
+    const asOf = (said.match(/(?:past\s+due|late|delinquent)[^.|]*?\bas\s+of\s+([A-Za-z]{3,9}\.?\s+\d{4}|\d{1,2}\/\d{2,4}(?:\/\d{2,4})?)/i) || [])[1];
+    if(!dofd && type === 'late' && asOf) dofd = toISO(asOf);
+    if(!dofd && toISO(f.until)){ dofd = isoAddYears(toISO(f.until), -7); note = `Date of first missed payment estimated from "on record until ${f.until.replace(/[.\s]+$/, '')}" (7 years earlier). Check it against the payment history.`; }
+    if(!dofd && asOf) dofd = toISO(asOf);
+    if(!dofd && type === 'late' && toISO(f.statusDate)){ dofd = toISO(f.statusDate); note = 'Late payment month taken from the status date. Check it against the payment history.'; }
+    if(!dofd && toISO(f.statusDate)){ dofd = toISO(f.statusDate); note = 'Date taken from the status date on the report; the first missed payment may be earlier.'; }
+    fields.dofd = dofd;
+    fields.reportedAs = [status, comments && !status.includes(comments) ? comments : ''].filter(Boolean).map(x => x.replace(/[.\s]+$/, '')).join('. ').replace(/\s+/g, ' ').slice(0, 160);
+    if(!fields.reportedAs) fields.reportedAs = TYPES[type];
+    if(note) fields.notes = note;
+    const summary = [
+      atype && `Type: ${atype}`, status && `Status: ${status}`, comments && `Comments: ${comments}`, orig && `Original creditor: ${orig}`,
+      fields.amount && `Amount: $${Number(fields.amount).toLocaleString('en-US')}`, f.acct && !blankVal(f.acct) && `Account #: ${f.acct}`, !blankVal(f.until) && `On record until: ${f.until}`
+    ].filter(Boolean).join('\n');
+    out.push({type, creditor: fields.creditor, title: `${nm}${fields.last4 ? ' ••' + fields.last4 : ''}`, line: fields.reportedAs, ctx: summary, fields,
+      key: ('a:' + nm + ':' + (String(f.acct || '').replace(/\W/g, '').slice(0, 10))).toLowerCase(), _late: late, _co: co});
+  });
+
+  /* ---- hard inquiries ---- */
+  const inq = [];
+  L.forEach((o, i) => {
+    if(o.sec === 'soft' || o.sec === 'other') return;
+    let date = '', name = '';
+    const ds = o.segs.find(s => s.k === 'inqDate');
+    if(ds){ date = toISO(ds.v); if(!date){ const nx = L[i + 1]; if(nx && nx.plain) date = toISO(nx.plain); } }
+    else if(o.sec === 'hard' && o.plain){ const m = o.plain.match(/^(.*?[A-Za-z].*?)\s+((?:\d{1,2}\/\d{1,2}\/\d{2,4})|(?:[A-Z][a-z]{2}\.?\s+\d{1,2},?\s+\d{4}))$/); if(m && looksName(m[1])){ name = m[1]; date = toISO(m[2]); } }
+    if(!date) return;
+    if(o.pre && looksName(o.pre)) name = name || o.pre;
+    let addr = '';
+    if(!name){
+      const nmSeg = (j) => { const s = L[j] && L[j].segs.find(s => s.k === 'name'); return s && !blankVal(s.v) ? s.v : ''; };
+      const addrUp = [];
+      for(let j = i - 1; j >= Math.max(0, i - 6); j--){
+        const p = L[j]; if(p.sec === 'soft') break;
+        if(nmSeg(j)){ name = nmSeg(j); break; }
+        if(p.segs.some(s => s.k === 'inqDate')) break;
+        if(p.plain && isAddrLine(p.plain)){ addrUp.unshift(p.plain); continue; }
+        if(p.plain && RX_PHONE.test(p.plain)) continue;
+        if(p.plain && looksName(p.plain)){ name = p.plain; break; }
+        if(p.segs.some(s => s.k === 'addr' || s.k === 'phone' || s.k === 'x' || s.k === 'aid')){ const a = p.segs.find(s => s.k === 'addr'); if(a && a.v) addrUp.unshift(a.v); continue; }
+        break;
+      }
+      addr = addrUp.join('\n');
+    }
+    if(!addr){
+      for(let j = i + 1; j < Math.min(L.length, i + 6); j++){
+        const p = L[j]; if(p.segs.some(s => s.k === 'inqDate' || s.k === 'name')) break;
+        const a = p.segs.find(s => s.k === 'addr');
+        if(a && a.v){ addr = a.v; const nx = L[j + 1]; if(nx && nx.plain && isAddrLine(nx.plain)) addr += '\n' + nx.plain; break; }
+        if(p.plain && looksName(p.plain) && !isAddrLine(p.plain)) break;
+      }
+    }
+    if(!name) return;
+    const nm = niceName(name);
+    inq.push({type: 'inquiry', creditor: nm, title: nm, line: `Hard inquiry on ${niceDate(date)}`, ctx: `Inquiry date: ${niceDate(date)}${addr ? '\nAddress: ' + addr.replace(/\n/g, ', ') : ''}`,
+      fields: {type: 'inquiry', creditor: nm, dofd: date, creditorAddr: addr.split('\n').map(splitAddr).join('\n'), reportedAs: `Hard inquiry on ${niceDate(date)}`, bureausFromReport: true}, key: ('i:' + nm + ':' + date).toLowerCase()});
+  });
+
+  // merge duplicates (the same account or inquiry listed twice)
+  const byKey = new Map(), RANK = {repo: 5, chargeoff: 4, collection: 4, medical: 4, other: 2, late: 1, inquiry: 0};
+  [...out, ...inq].forEach(h => {
+    const prev = byKey.get(h.key);
+    if(!prev){ byKey.set(h.key, h); return; }
+    if(RANK[h.type] > RANK[prev.type]){ prev.type = h.type; prev.fields.type = h.type; }
+    Object.keys(h.fields).forEach(k => { if(!prev.fields[k]) prev.fields[k] = h.fields[k]; });
+  });
+  return [...byKey.values()].map(h => { delete h._late; delete h._co; return h; });
+}
+
+/* Screenshots or text without field labels: fall back to line matching, but group lines by company */
+function parseLoose(lines){
+  const hits = [], byCred = new Map();
+  lines.forEach((l, i) => {
+    for(const [type, re] of PATTERNS){
+      if(!re.test(l)) continue;
+      const creditor = guessCreditor(lines, i), k = creditor.toLowerCase() || ('line' + i);
+      const ctxLines = [lines[i - 1], l, lines[i + 1]].filter(Boolean);
+      const blob = ctxLines.join(' ');
+      const prev = byCred.get(k);
+      if(prev){
+        if(!prev.ctx.includes(l)) prev.ctx += '\n' + l;
+        const RANK = {repo: 5, chargeoff: 4, collection: 4, other: 2, late: 1, inquiry: 0};
+        if(RANK[type] > RANK[prev.type]){ prev.type = type; prev.fields.type = type; prev.fields.amount = moneyIn(blob) || prev.fields.amount; }
+        if(!prev.fields.amount) prev.fields.amount = moneyIn(blob);
+        if(!prev.fields.dofd) prev.fields.dofd = toISO(blob);
+        break;
+      }
+      const h = {type, creditor: niceName(creditor), title: niceName(creditor) || TYPES[type], line: l, ctx: ctxLines.join('\n'),
+        fields: {type, creditor: niceName(creditor), amount: type === 'inquiry' ? '' : moneyIn(blob), dofd: toISO(blob), last4: acctBits((blob.match(/(?:acct|account)\s*(?:#|no\.?|number)?\s*:?\s*([\dXx*•]{4,})/i) || [])[1]), reportedAs: l.slice(0, 160), bureausFromReport: true}, key: 'l:' + k};
+      byCred.set(k, h); hits.push(h);
+      break;
+    }
+  });
+  return hits;
+}
+
 function guessCreditor(lines, i){
   for(let k=i-1;k>=Math.max(0,i-8);k--){
     const l = lines[k].trim();
@@ -1263,38 +1576,44 @@ function guessCreditor(lines, i){
   }
   return '';
 }
+function findHits(text){
+  let hits = parseReport(text);
+  if(!hits.length){
+    const labeled = String(text).split('\n').filter(l => segLine(l.trim()).segs.length).length;
+    if(labeled < 8) hits = parseLoose(String(text).split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean));
+  }
+  return hits.slice(0, 150);
+}
 function analyze(text, name){
-  const lines = text.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
-  const hits = [], seen = new Set();
-  lines.forEach((l,i) => {
-    for(const [type, re] of PATTERNS){
-      if(re.test(l)){
-        if(!seen.has(l)){ seen.add(l); hits.push({type, line:l, ctx:[lines[i-1], l, lines[i+1]].filter(Boolean).join('\n'), creditor:guessCreditor(lines,i)}); }
-        break;
-      }
-    }
-  });
   const low = text.toLowerCase();
   const found = S.accounts.filter(a => a.name && low.includes(a.name.toLowerCase().split(' ')[0]));
   const missing = S.accounts.filter(a => !found.includes(a));
-  const r = {id:uid(), bureau: val('scan_b') || S.scanBureau || 'eq', date: today(), name: name || 'Pasted text',
-    hits: hits.slice(0, 150), found: found.map(a=>a.name), missing: missing.map(a=>a.name)};
+  const r = {id:uid(), v: PARSER_V, bureau: val('scan_b') || S.scanBureau || 'eq', date: today(), name: name || 'Pasted text',
+    hits: findHits(text), found: found.map(a=>a.name), missing: missing.map(a=>a.name), text: text.length <= 400000 ? text : ''};
   S.reports.unshift(r); save();
   scanSheet(r.id);
-  toast('Report saved on this phone');
+  toast(r.hits.length ? `Found ${r.hits.length} item${r.hits.length > 1 ? 's' : ''}. Report saved on this phone` : 'Report saved on this phone');
+}
+/* Re-read a saved report when the scanner gets better, keeping the items you already added */
+function refreshReport(r){
+  if(!r || !r.text || r.v === PARSER_V) return;
+  const old = r.hits || []; r.hits = findHits(r.text); r.v = PARSER_V;
+  r.hits.forEach(h => { const o = old.find(x => x.itemId && (x.key ? x.key === h.key : (x.creditor && x.creditor.toLowerCase() === (h.creditor || '').toLowerCase()))); if(o) h.itemId = o.itemId; });
+  Object.keys(S.drafts).forEach(k => { if(k.startsWith('hit:' + r.id + ':')) delete S.drafts[k]; });
+  save();
 }
 function reportHtml(r){
   const counts = {}; r.hits.forEach(h => counts[h.type] = (counts[h.type]||0)+1);
   const bname = BUREAUS[r.bureau] ? BUREAUS[r.bureau].name : 'Report';
   return `
     <div class="row between"><h3 style="margin:0">${esc(bname)} · ${fmtDate(r.date)}</h3><button class="btn-sm" data-a="delReport" data-r="${r.id}" style="color:var(--bad)">Delete report</button></div>
-    <div class="rec info" style="margin-top:10px">${IC.shield}<div><h4>${r.hits.length ? r.hits.length + ' lines look negative' : 'No negative lines found'}</h4><p>${Object.entries(counts).map(([k,n])=>`${TYPES[k]}: ${n}`).join(' · ') || 'Read the report yourself too; layouts vary.'} Reports repeat things, so several lines can be one item.</p></div></div>
+    <div class="rec info" style="margin-top:10px">${IC.shield}<div><h4>${r.hits.length ? (r.v ? `${r.hits.length} negative item${r.hits.length > 1 ? 's' : ''} found` : r.hits.length + ' lines look negative') : 'No negative items found'}</h4><p>${Object.entries(counts).map(([k,n])=>`${TYPES[k]}: ${n}`).join(' · ') || 'Read the report yourself too; layouts vary.'} ${r.v ? 'Each account is one card. Tap Add and the details from the report are filled in for you; just answer the questions.' : 'This report was scanned with the old scanner. Scan it again to have each item filled in for you.'}</p></div></div>
     ${(r.found||[]).length || (r.missing||[]).length ? `<p class="small"><b>Your accounts seen in this report:</b> ${(r.found||[]).map(esc).join(', ') || 'none matched by name'}${(r.missing||[]).length ? `<br><b>Not seen:</b> ${r.missing.map(esc).join(', ')} (names may be shortened on reports)` : ''}</p>` : ''}
     <p class="small muted">Look for accounts you don't recognize: those are worth disputing first.</p>
     ${r.hits.map((h,i)=>{ const it = h.itemId && findItem(h.itemId), dr = S.drafts['hit:'+r.id+':'+i];
-      return `<div class="hit" id="hit_${i}"><div class="row between"><span class="pill ${h.type==='inquiry'?'info':'amber'}">${TYPES[h.type]}</span>${it
+      return `<div class="hit" id="hit_${i}"><div class="row between"><span class="row" style="gap:8px;min-width:0;flex:1;flex-wrap:nowrap"><span class="pill ${h.type==='inquiry'?'info':'amber'}">${TYPES[h.type]}</span>${h.title ? `<b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.title)}</b>` : ''}</span>${it
         ? `<span class="row" style="gap:6px"><span class="pill">Added ✓</span><button class="btn-sm" data-a="item" data-id="${it.id}">Open</button></span>`
-        : `<button class="btn-sm" data-a="addFromHit" data-r="${r.id}" data-i="${i}">${dr ? 'Continue' : '+ Add'}</button>`}</div><code>${esc(h.ctx)}</code></div>`; }).join('')}`;
+        : `<button class="btn-sm" data-a="addFromHit" data-r="${r.id}" data-i="${i}" style="white-space:nowrap;flex:none">${dr ? 'Continue' : '+ Add'}</button>`}</div><code>${esc(h.ctx)}</code></div>`; }).join('')}`;
 }
 
 /* ===================== Actions ===================== */
@@ -1404,7 +1723,9 @@ const A = {
   scanPasted(){ const t = val('scanPaste'); if(!t){ toast('Paste the report text first'); return; } analyze(t, 'Pasted text'); },
   addFromHit(d){
     const r = findReport(d.r); if(!r) return; const i = +d.i, h = r.hits[i]; if(!h) return; const b = r.bureau || 'eq';
-    openItemForm('Add an item', {id:'', type:h.type, creditor:h.creditor, reportedAs:h.line.slice(0,120), bureaus:{eq:b==='eq', ex:b==='ex', tu:b==='tu'}}, 'hit:' + r.id + ':' + i);
+    const base = Object.assign({id:'', type:h.type, creditor:h.creditor, reportedAs:(h.line||'').slice(0,160)}, h.fields || {}, {bureaus:{eq:b==='eq', ex:b==='ex', tu:b==='tu'}});
+    delete base.bureausFromReport;
+    openItemForm('Add an item', base, 'hit:' + r.id + ':' + i);
     sheetReturn = () => scanSheet(r.id, i);
   }
 };
