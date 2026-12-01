@@ -165,6 +165,52 @@ svg.chart{width:100%;height:auto;display:block}
 .meta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
 .meta svg{width:14px;height:14px;flex:none}
 canvas.sigpad{width:100%;height:140px;background:#fff;border:1px dashed var(--soft);border-radius:12px;touch-action:none;display:block}
+/* big tap targets for quick use on a break */
+.seg button{min-height:44px;font-size:15px}
+.bigbtn{min-height:52px;font-size:16.5px}
+.btn-sm{min-height:38px}
+.qa{background:var(--bg);border-radius:14px;padding:12px;margin-top:10px;border:1px solid var(--line)}
+.qa p{margin:0 0 10px;font-weight:650;font-size:15.5px;line-height:1.35}
+.ans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ans.two{grid-template-columns:repeat(2,1fr)}
+.ans button{min-height:52px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-size:16px;padding:10px 6px}
+.ans button.on{background:var(--g);color:var(--g-ink);border-color:var(--g)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);min-height:46px;padding:10px 14px;font-size:15px;border-radius:12px}
+.chips button.on{background:var(--g-soft);border-color:var(--g);color:var(--g)}
+.chips button.on::before{content:"✓ "}
+.why{font-size:13.5px;color:var(--soft);margin-top:3px;line-height:1.35}
+.why b{color:var(--ink);font-weight:650}
+.whybox{background:var(--info-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.whybox b{color:var(--info)}
+nav.tabs button{position:relative}
+.navdot{position:absolute;top:4px;left:50%;margin-left:7px;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid var(--card)}
+.alert{display:block;background:var(--bad-soft);border:1.5px solid var(--bad);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.alert b{display:block;color:var(--bad);font-size:16px}
+.alert span{font-size:14px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.sum>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);min-height:74px}
+.sum b{display:block;font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
+.sum span{font-size:12.5px;color:var(--soft);display:block}
+.steps4{display:flex;gap:4px;margin:8px 0 6px}
+.steps4 div{flex:1;font-size:11px;color:var(--soft);font-weight:600}
+.steps4 div span{display:block;height:5px;border-radius:9px;background:var(--line);margin-bottom:3px}
+.steps4 div.on{color:var(--g)}
+.steps4 div.on span{background:var(--g)}
+.due{font-size:14px;font-weight:700;color:var(--amber);margin-top:4px}
+.due span{font-weight:500;color:var(--soft)}
+.due.bad{color:var(--bad)}
+.actions{margin-top:12px}
+.actions button{min-height:52px;flex-direction:column;gap:3px;font-size:14px;padding:8px 4px}
+.checklist label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:14.5px;font-weight:500;margin:0;padding:10px 0;border-top:1px solid var(--line)}
+.checklist label:first-of-type{border-top:0}
+.checklist input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--g)}
+.datebox{box-shadow:none;margin:0 0 8px;padding:12px}
+.datebox span{display:block;font-size:12.5px;color:var(--soft)}
+.datebox b{font-size:17px}
+a{color:var(--g);font-weight:600}
+.disclaimer{font-size:12.5px;color:var(--soft);text-align:center;margin:20px 8px 6px}
+button:disabled{opacity:.45}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:0.75in 1in}
@@ -196,36 +242,111 @@ canvas.sigpad{width:100%;height:140px;background:#fff;border:1px dashed var(--so
 <div id="printArea"></div>
 
 <script>
+/* ===================== Bureau mailing addresses =====================
+   Kept in one place so they're easy to update.
+   Confirm each one on the bureau's own website before you mail:
+     Equifax:    equifax.com/personal/credit-report-services/credit-dispute/
+     Experian:   experian.com/disputes/main.html
+     TransUnion: transunion.com/credit-disputes/dispute-your-credit
+   ==================================================================== */
+const BUREAUS = {
+  eq:{name:'Equifax',    addr:['Equifax Information Services LLC','P.O. Box 740256','Atlanta, GA 30374']},
+  ex:{name:'Experian',   addr:['Experian','P.O. Box 4500','Allen, TX 75013']},
+  tu:{name:'TransUnion', addr:['TransUnion Consumer Solutions','P.O. Box 2000','Chester, PA 19016']}
+};
+const CFPB_URL = 'https://www.consumerfinance.gov/complaint/';
+const IDTHEFT_URL = 'https://www.identitytheft.gov/';
+
 /* ===================== Data ===================== */
 const KEY = 'creditComeback.v1';
 const LOGO = 'data:image/png;base64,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';
-const DEF = {profile:{}, accounts:[], items:[], disputes:[], scores:[], reports:[], drafts:{}, goal:720, printCover:true};
+const DEF = {profile:{}, accounts:[], items:[], disputes:[], scores:[], reports:[], drafts:{}, checks:{}, goal:720, printCover:true};
 let S;
 try { S = Object.assign(JSON.parse(JSON.stringify(DEF)), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = JSON.parse(JSON.stringify(DEF)); }
 if(!Array.isArray(S.reports)) S.reports = [];
 if(!S.drafts || typeof S.drafts !== 'object') S.drafts = {};
+if(!S.checks || typeof S.checks !== 'object') S.checks = {};
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Could not save on this device'); } }
 /* Ask the browser to keep this site's data instead of clearing it when space runs low */
 try { if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const BUREAUS = {
-  eq:{name:'Equifax', addr:['Equifax Information Services LLC','P.O. Box 740256','Atlanta, GA 30374-0256']},
-  ex:{name:'Experian', addr:['Experian','P.O. Box 4500','Allen, TX 75013']},
-  tu:{name:'TransUnion', addr:['TransUnion LLC','Consumer Dispute Center','P.O. Box 2000','Chester, PA 19016']}
-};
+/* ===== Privacy: never keep a full SSN, card number or account number on the phone =====
+   Long digit runs keep only their last 4 digits; SSNs show only the last 4. Phone numbers, dates and ZIPs are left alone. */
+function redact(s){
+  return String(s ?? '')
+    .replace(/\b\d{3}[- ]\d{2}[- ]\d{4}\b/g, m => 'XXX-XX-' + m.slice(-4))
+    .replace(/\b\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{1,4}\b/g, m => '**** **** **** ' + m.replace(/\D/g, '').slice(-4))
+    .replace(/\d{7,}/g, m => '*'.repeat(m.length - 4) + m.slice(-4));
+}
+/* last4 holds the last 4 digits, or the masked start shown on a report ("517805…") */
+function cleanLast4(v){
+  v = String(v ?? '').trim(); if(!v) return '';
+  if(/…$/.test(v)) return v.replace(/[^\d]/g, '').slice(0, 6) + '…';
+  const d = v.replace(/\D/g, ''); return d.slice(-4);
+}
+(function migrate(){
+  const p = S.profile || (S.profile = {});
+  if(p.ssn) delete p.ssn;
+  p.ssn4 = String(p.ssn4 || '').replace(/\D/g, '').slice(-4);
+  S.reports.forEach(r => {
+    if(r.text) r.text = redact(r.text);
+    (r.hits || []).forEach(h => { h.ctx = redact(h.ctx); h.line = redact(h.line); if(h.fields && h.fields.last4) h.fields.last4 = cleanLast4(h.fields.last4); });
+  });
+  S.items.forEach(it => {
+    it.last4 = cleanLast4(it.last4);
+    if(it.type === 'inquiry' && it.applied && !it.inqApplied) it.inqApplied = it.applied;
+    if(it.type === 'late' && it.oneOff === 'yes' && !it.current) it.current = 'yes';
+    if(it.story && it.storyAuto === undefined) it.storyAuto = '0';
+  });
+  S.accounts.forEach(a => { a.last4 = cleanLast4(a.last4); });
+  Object.values(S.drafts).forEach(d => { if(d && d.last4) d.last4 = cleanLast4(d.last4); });
+  /* bureaus have 30 days (the old version counted 35) */
+  S.disputes.forEach(d => { if(!d.result && d.mailed) d.due = addDaysRaw(d.mailed, (d.more ? 15 : 0) + baseDays(d.kind)); });
+})();
+function addDaysRaw(iso, n){ const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); }
+function baseDays(kind){ return kind === 'block605B' ? 10 : kind === 'mov' ? 15 : 30; }
+
 const TYPES = {
   late:'Late payment', inquiry:'Hard inquiry', collection:'Collection', medical:'Medical collection',
   chargeoff:'Charge-off', repo:'Repossession', personal:'Wrong personal info', other:'Other negative item'
 };
 const LETTERS = {
-  bureau611:'Dispute letter (FCRA 611)', creditor623:'Direct dispute (FCRA 623)',
-  inquiry604:'Unauthorized inquiry (FCRA 604)', inquiryCo:'Letter to company that pulled credit',
-  validation809:'Debt validation (FDCPA 809)', goodwill:'Goodwill letter', payfordelete:'Pay-for-delete offer',
-  block605B:'Identity theft block (FCRA 605B)', obsolete605:'Too-old item removal (FCRA 605)',
-  personal611:'Personal info correction (FCRA 611)', mov:'Follow-up: how was it verified?'
+  bureau611:'Bureau dispute (FCRA §611)', creditor623:'Direct dispute to the company (FCRA §623)',
+  inquiry604:'Unauthorized inquiry dispute (FCRA §604, §611)', inquiryCo:'Proof-of-permission request to the company',
+  inquiryAsk:'Polite removal request (long shot)',
+  validation809:'Debt validation (FDCPA §809)', goodwill:'Goodwill letter', payfordelete:'Pay-for-delete offer',
+  block605B:'Identity theft block (FCRA §605B)', obsolete605:'Too-old item removal (FCRA §605)',
+  personal611:'Personal info correction (FCRA §611)', mov:'Method-of-verification request',
+  noanswer:'Follow-up: no answer in 30 days'
 };
-const RESULTS = {removed:'Removed', corrected:'Corrected', verified:'Verified', noanswer:'No answer', other:'Closed'};
+const LETTER_TITLE = {bureau611:'Dispute Letter', creditor623:'Direct Dispute', inquiry604:'Inquiry Dispute', inquiryCo:'Proof of Permission Request',
+  inquiryAsk:'Removal Request (long shot)', validation809:'Validation Request', goodwill:'Goodwill Letter', payfordelete:'Pay-for-Delete Offer',
+  block605B:'Identity Theft Block', obsolete605:'Outdated Item Removal', personal611:'Personal Info Correction', mov:'How Was It Verified?', noanswer:'Follow-up Letter'};
+/* Plain-English "Why this letter" lines */
+function whyLetter(kind, it){
+  const med = it && it.type === 'medical' && (it.paid === 'yes' || (num(it.amount) > 0 && num(it.amount) < 500));
+  switch(kind){
+    case 'bureau611': return it && it.mine === 'no' ? 'You said it isn\'t yours. The bureau must investigate and remove what can\'t be verified (FCRA §611).'
+      : med ? 'Bureaus say they don\'t show paid medical debt or medical debt under $500. This asks them to follow that.'
+      : 'You said the info is wrong. The bureau must check it within 30 days and fix or delete it (FCRA §611).';
+    case 'creditor623': return 'Makes the company that reports it check its own records and mark it as disputed (FCRA §623).';
+    case 'inquiry604': return 'You didn\'t apply or give permission, so no permissible purpose existed (FCRA §604). The bureau must investigate (§611).';
+    case 'inquiryCo': return 'Asks the company to show proof you allowed the credit check, or to have it removed.';
+    case 'inquiryAsk': return 'Long shot: the inquiry is accurate, so this is only a polite request. Many lenders will say no.';
+    case 'validation809': return 'A collector must prove the debt when you ask in writing. Best sent within 30 days of first contact (FDCPA §809).';
+    case 'goodwill': return 'The item is accurate, so this asks for removal as a courtesy. Works best when the account is paid or current.';
+    case 'payfordelete': return 'Offers payment in exchange for deletion. Get their agreement in writing before you pay anything.';
+    case 'block605B': return 'With an IdentityTheft.gov report, bureaus must block fraud items within 4 business days (FCRA §605B).';
+    case 'obsolete605': return 'Most negative items must come off 7 years after the first missed payment (FCRA §605).';
+    case 'personal611': return 'Wrong personal info can mix your file with someone else\'s. Bureaus must correct it (FCRA §611).';
+    case 'mov': return 'They said "verified". You have the right to know how they checked (FCRA §611(a)(7)).';
+    case 'noanswer': return '35+ days and no answer. Info that can\'t be verified in time must be deleted (FCRA §611(a)(5)).';
+  }
+  return '';
+}
+const RESULTS = {removed:'Deleted', corrected:'Updated', verified:'Verified (no change)', noanswer:'No answer', other:'Closed'};
+const FOLLOWUP_KINDS = ['bureau611','personal611','inquiry604','obsolete605','block605B','mov','creditor623'];
 
 /* ===================== Helpers ===================== */
 const $ = s => document.querySelector(s);
@@ -286,10 +407,25 @@ function agesOff(it){
   if(!it.dofd || it.type === 'personal') return '';
   return addYears(it.dofd, it.type === 'inquiry' ? 2 : 7);
 }
+const isColl = it => it.type === 'collection' || it.type === 'medical';
+const medPolicy = it => it.type === 'medical' && (it.paid === 'yes' || (num(it.amount) > 0 && num(it.amount) < 500));
+/* Hard inquiry answers → 'notmine' | 'mine' | 'unsure' | '' (not answered yet) */
+function inqVerdict(it){
+  const b = it.inqApplied, c = it.inqPerm;
+  if(b === 'no' || c === 'no') return 'notmine';
+  if(b === 'yes' && c === 'yes') return 'mine';
+  if(b && c) return 'unsure';
+  return '';
+}
+const ALL3 = ['eq','ex','tu'];
 function recommend(it){
   const t = it.type, mine = it.mine, acc = it.accurate;
-  const r = {tone:'', title:'', why:'', letters:[]};
-  const toBureaus = k => bureausOf(it).forEach(b => r.letters.push({kind:k, to:b}));
+  const r = {tone:'', title:'', why:'', note:'', letters:[]};
+  const bs = bureausOf(it).length ? bureausOf(it) : ALL3;
+  const add = (kind, to, optional) => r.letters.push({kind, to, optional: !!optional});
+  const toBureaus = (k, optional, list) => (list || bs).forEach(b => add(k, b, optional));
+  const coTo = isColl(it) ? 'collector' : 'creditor';
+  const idNote = 'If you think this is identity theft, file at IdentityTheft.gov first. Then the app can make a §605B block letter.';
   const off = agesOff(it);
   if(t === 'personal'){
     r.title = 'Fix your personal info'; r.why = 'Wrong names, addresses or employers can mix your file with someone else\'s. Bureaus must correct it.';
@@ -300,86 +436,164 @@ function recommend(it){
     toBureaus('obsolete605'); return r;
   }
   if(t === 'inquiry'){
-    if(it.applied === 'no'){
-      r.title = 'Dispute: you never applied'; r.why = 'A company needs a permissible purpose, like your application, to pull your credit. Dispute it with the bureau and ask the company to prove it.';
-      if(it.fraud === 'yes') r.why += ' If someone used your identity, also file at IdentityTheft.gov and freeze your credit.';
-      toBureaus('inquiry604'); r.letters.push({kind:'inquiryCo', to:'creditor'}); return r;
+    const v = inqVerdict(it);
+    if(v === 'notmine'){
+      r.title = 'Not yours: dispute it';
+      r.why = 'You didn\'t apply or didn\'t give permission, so the company had no permissible purpose to pull your credit (FCRA §604). One letter goes to each bureau.';
+      r.note = idNote;
+      toBureaus('inquiry604', false, ALL3); add('inquiryCo', 'creditor', true); toBureaus('block605B', true, ALL3); return r;
     }
-    r.tone='info'; r.title='Leave it: it fades on its own';
-    r.why = `A hard inquiry you applied for can't be removed. It stops hurting after about a year${off ? ` and drops off on ${fmtDate(off)}` : ' and drops off after 2 years'}. Apply for new credit rarely.`;
-    return r;
+    if(v === 'mine'){
+      const d = it.dofd;
+      r.tone = 'info'; r.title = 'Accurate: leave it';
+      r.why = `This one is accurate, so it can't be legally disputed. It stops affecting most scores after 12 months and drops off after 2 years.${d ? ` It stops counting on ${fmtDate(addYears(d,1))} and drops off on ${fmtDate(addYears(d,2))}.` : ''}`;
+      add('inquiryAsk', 'creditor', true); return r;
+    }
+    if(v === 'unsure'){
+      r.tone = 'warn'; r.title = 'Not sure yet: check first';
+      r.why = `Search your email and texts for "${it.creditor || 'this company'}" around ${it.dofd ? fmtDate(it.dofd) : 'that date'}. Car dealers, phone carriers and apartment offices often check credit under a lender's name. Come back and answer when you know.`;
+      return r;
+    }
+    r.tone = 'info'; r.title = 'Answer 3 quick questions'; r.why = 'Tap "Change answers" and the app picks the right move.'; return r;
   }
+  /* Late payments, collections, charge-offs, repos, other */
+  if(!mine){ r.tone = 'info'; r.title = 'Answer a few quick questions'; r.why = 'Tap "Change answers" and the app picks the right letter and tells you why.'; return r; }
   if(mine === 'no'){
     if(it.fraud === 'yes'){
-      r.title = 'Identity theft: block it'; r.tone='bad';
-      r.why = 'File a report at IdentityTheft.gov (and a police report if you can). Send it with this letter; the bureau must block the item within 4 business days.';
+      r.tone = 'bad'; r.title = 'Identity theft: block it';
+      r.why = 'File a report at IdentityTheft.gov first (and a police report if you can). Send it with these letters; each bureau must block the item within 4 business days.';
       toBureaus('block605B');
-      if(t === 'collection' || t === 'medical') r.letters.push({kind:'validation809', to:'collector'});
+      if(isColl(it)) add('validation809', 'collector');
       return r;
     }
-    r.title = 'Not yours: dispute it'; r.why = 'An account that isn\'t yours is inaccurate. The bureau must investigate and remove it if it can\'t be verified as yours.';
+    r.title = 'Not yours: dispute it';
+    r.why = 'An account that isn\'t yours is inaccurate. Each bureau that reports it must investigate and remove it if it can\'t be verified (FCRA §611).' + (isColl(it) ? ' The collector must also prove the debt (FDCPA §809).' : ' The company that reports it gets a direct dispute too (FCRA §623).');
+    r.note = idNote;
     toBureaus('bureau611');
-    r.letters.push(t === 'collection' || t === 'medical' ? {kind:'validation809', to:'collector'} : {kind:'creditor623', to:'creditor'});
+    add(isColl(it) ? 'validation809' : 'creditor623', coTo);
+    toBureaus('block605B', true);
     return r;
   }
-  if(t === 'collection' || t === 'medical'){
-    if(t === 'medical' && (it.paid === 'yes' || (num(it.amount) > 0 && num(it.amount) < 500))){
-      r.title = 'Medical debt: dispute it'; r.why = 'The three bureaus have a policy of not showing paid medical collections or ones under $500. Dispute it and point that out.';
-      toBureaus('bureau611'); return r;
+  if(mine === 'unsure'){
+    if(isColl(it)){
+      r.tone = 'warn'; r.title = 'Make the collector prove it';
+      r.why = 'You aren\'t sure it\'s yours. A debt validation letter makes the collector show proof (FDCPA §809). Best within 30 days of their first contact.';
+      add('validation809', 'collector'); return r;
     }
-    if(it.recentNotice === 'yes'){
-      r.title = 'Ask the collector to prove it'; r.tone='warn';
-      r.why = 'You are inside the 30-day window. A written validation request makes the collector pause collecting until it sends proof of the debt.';
-      r.letters.push({kind:'validation809', to:'collector'});
-      if(acc !== 'yes') toBureaus('bureau611');
-      return r;
-    }
-    if(acc === 'no' || acc === 'unsure'){
-      r.title = acc === 'no' ? 'Wrong details: dispute it' : 'Check it, then dispute';
-      r.why = acc === 'no' ? 'Wrong amounts, dates or status must be fixed or removed. Dispute with the bureaus and ask the collector for proof.' : 'Ask the collector for proof first. If what comes back doesn\'t match, dispute with the bureaus.';
-      r.letters.push({kind:'validation809', to:'collector'}); toBureaus('bureau611'); return r;
-    }
-    r.title = 'True debt: negotiate deletion'; r.tone='warn';
-    r.why = 'Offer to pay in exchange for deletion, and get it in writing before you pay. Many collectors say no, but newer scores ignore paid collections, so paying still helps.' + (off ? ` It ages off on ${fmtDate(off)}.` : '');
-    r.letters.push({kind:'payfordelete', to:'collector'}); return r;
+    r.tone = 'info'; r.title = 'Check your records first';
+    r.why = 'Look for old statements or emails from this company. Once you know if it\'s yours, change your answer and the app picks the letter.'; return r;
   }
-  if(acc === 'no'){
+  /* it's yours */
+  if(acc === 'no' || (acc !== 'yes' && medPolicy(it))){
     r.title = 'Wrong info: dispute it';
-    r.why = 'This item is inaccurate, so the law says it must be corrected or removed. Dispute with each bureau showing it and directly with the creditor, and send your proof.';
-    toBureaus('bureau611'); r.letters.push({kind:'creditor623', to:'creditor'}); return r;
+    r.why = medPolicy(it) ? 'The bureaus say they don\'t report paid medical collections or ones under $500. Dispute it and point that out.'
+      : 'Wrong info must be fixed or deleted. Each bureau that reports it gets a dispute (FCRA §611), and the company gets a direct dispute (FCRA §623).' + (isColl(it) ? ' The collector must also prove the debt (FDCPA §809).' : '');
+    toBureaus('bureau611');
+    if(!medPolicy(it)){
+      add('creditor623', coTo);
+      if(isColl(it)) add('validation809', 'collector', it.recentNotice !== 'yes');
+    }
+    if(it.proofHave === 'no') r.note = 'You said you don\'t have proof. Bureaus often just "verify" items without it. Find a bank statement or receipt if you can.';
+    return r;
   }
   if(acc === 'unsure'){
-    r.tone='info'; r.title='Check your records first';
-    r.why = 'Pull your old statements or bank records for those months. If the payment was on time or the details are wrong, change your answer to "No" and send the disputes.';
-    return r;
+    if(isColl(it)){
+      r.tone = 'warn'; r.title = 'Make the collector prove it';
+      r.why = 'Ask the collector for proof first (FDCPA §809). If what comes back doesn\'t match, change your answer to "No" and dispute with the bureaus.';
+      add('validation809', 'collector'); return r;
+    }
+    r.tone = 'info'; r.title = 'Check your records first';
+    r.why = 'Pull old statements or bank records for those months. If anything is wrong, change your answer to "No" and the dispute letters are made for you.'; return r;
+  }
+  /* accurate: you want it gone */
+  if(medPolicy(it)){ r.title = 'Medical debt: dispute it'; r.why = 'The bureaus say they don\'t report paid medical collections or ones under $500.'; toBureaus('bureau611'); return r; }
+  if(isColl(it)){
+    if(it.recentNotice === 'yes') add('validation809', 'collector');
+    if(it.paid === 'yes'){
+      r.tone = 'warn'; r.title = 'Paid: ask for a goodwill removal';
+      r.why = 'It\'s accurate, so it can\'t be disputed away. Since it\'s paid, a polite goodwill letter to the collector is the best shot.' + (off ? ` Otherwise it drops off on ${fmtDate(off)}.` : '');
+      add('goodwill', 'collector'); return r;
+    }
+    r.tone = 'warn'; r.title = 'Offer pay-for-delete';
+    r.why = 'It\'s accurate, so it can\'t be disputed away. Offer to pay in exchange for deletion. Get any deal in writing before paying.' + (it.recentNotice === 'yes' ? ' You\'re within 30 days of first contact, so ask for validation first.' : '') + (off ? ` It drops off on ${fmtDate(off)}.` : '');
+    add('payfordelete', 'collector'); return r;
   }
   if(t === 'late'){
-    if(it.oneOff === 'yes'){
-      r.title = 'Ask for a goodwill removal'; r.tone='warn';
-      r.why = 'The late is true, so a dispute won\'t remove it. A polite goodwill letter to the bank works best for a one-time slip on an account that\'s current now.' + (off ? ` Otherwise it ages off on ${fmtDate(off)}.` : '');
-      r.letters.push({kind:'goodwill', to:'creditor'}); return r;
+    if(it.current === 'yes'){
+      r.tone = 'warn'; r.title = 'Ask for a goodwill removal';
+      r.why = 'The late payment is accurate, so a dispute won\'t remove it. A polite goodwill letter works best on an account that\'s current now.' + (off ? ` Otherwise it drops off on ${fmtDate(off)}.` : '');
+      add('goodwill', 'creditor'); return r;
     }
-    r.tone='info'; r.title='Build past it';
-    r.why = 'Several true lates are hard to remove. Their weight fades each month you pay on time.' + (off ? ` They age off on ${fmtDate(off)}.` : '') + ' You can still try a goodwill letter.';
-    r.letters.push({kind:'goodwill', to:'creditor'}); return r;
+    r.tone = 'info'; r.title = 'Get current first';
+    r.why = 'Goodwill letters work best once the account is current. Bring it current, change your answer, and the letter is ready.' + (off ? ` It drops off on ${fmtDate(off)}.` : '');
+    add('goodwill', 'creditor', true); return r;
   }
   if(t === 'chargeoff' || t === 'repo'){
-    r.tone='warn'; r.title = it.paid === 'yes' ? 'Ask for a goodwill update' : 'Settle, with deletion in writing';
-    r.why = (it.paid === 'yes' ? 'It\'s paid. Ask the creditor, as a courtesy, to remove it or report it as paid.' : 'Offer to pay or settle in exchange for deletion, in writing first. At least make sure it shows a $0 balance once paid.') + (off ? ` It ages off on ${fmtDate(off)}.` : '');
-    r.letters.push({kind: it.paid === 'yes' ? 'goodwill' : 'payfordelete', to:'creditor'}); return r;
+    r.tone = 'warn';
+    if(it.paid === 'yes'){
+      r.title = 'Paid: ask for a goodwill removal';
+      r.why = 'It\'s accurate and paid. Ask the company, as a courtesy, to remove it.' + (off ? ` It drops off on ${fmtDate(off)}.` : '');
+      add('goodwill', 'creditor'); return r;
+    }
+    r.title = 'Settle, with deletion in writing';
+    r.why = 'Offer to pay or settle in exchange for deletion. Get any deal in writing before paying.' + (off ? ` It drops off on ${fmtDate(off)}.` : '');
+    add('payfordelete', 'creditor'); return r;
   }
-  r.tone='info'; r.title='Accurate: build past it';
-  r.why = 'True items can\'t be disputed away.' + (off ? ` It ages off on ${fmtDate(off)}.` : '') + ' Focus on on-time payments and low card balances.';
+  r.tone = 'info'; r.title = 'Accurate: build past it';
+  r.why = 'True items can\'t be disputed away.' + (off ? ` It drops off on ${fmtDate(off)}.` : '') + ' Focus on on-time payments and low card balances.';
+  add('goodwill', 'creditor', true);
   return r;
 }
+/* Letters a person could pick by hand for this kind of item */
+function pickableKinds(it){
+  if(it.type === 'inquiry') return ['inquiry604','inquiryCo','inquiryAsk','block605B'];
+  if(it.type === 'personal') return ['personal611'];
+  return ['bureau611','creditor623', ...(isColl(it) ? ['validation809'] : []), 'goodwill', ...(it.type !== 'late' ? ['payfordelete'] : []), 'block605B'];
+}
+function targetsFor(it, kind){
+  if(['bureau611','personal611','obsolete605','block605B','inquiry604'].includes(kind)) return it.type === 'inquiry' ? ALL3 : (bureausOf(it).length ? bureausOf(it) : ALL3);
+  return [kind === 'validation809' || (isColl(it) && kind !== 'inquiryCo') ? 'collector' : 'creditor'];
+}
+/* Never let a letter claim something your answers contradict */
+function conflictsFor(it, kind){
+  const w = [];
+  if(it.type === 'inquiry'){
+    const v = inqVerdict(it);
+    if(['inquiry604','inquiryCo','block605B'].includes(kind) && v === 'mine') w.push('You said you applied and gave permission. This letter would say you didn\'t.');
+    if(kind === 'inquiryAsk' && v === 'notmine') w.push('You said you didn\'t apply or give permission. This letter says you did. Use the dispute letters instead.');
+    return w;
+  }
+  if(['bureau611','creditor623'].includes(kind) && it.mine === 'yes' && it.accurate === 'yes' && !medPolicy(it)) w.push('You said this account is yours and the details are right. A dispute letter would say it\'s wrong.');
+  if(['goodwill','payfordelete'].includes(kind) && it.mine === 'no') w.push('You said this isn\'t your account. This letter would admit it\'s yours.');
+  if(kind === 'block605B' && it.mine === 'yes') w.push('You said this account is yours. An identity theft letter would say it isn\'t.');
+  if(kind === 'goodwill' && it.mine === 'yes' && it.accurate === 'no') w.push('You said the info is wrong. A goodwill letter admits it\'s right. Use the dispute letters instead.');
+  return w;
+}
+const optKey = (kind, to) => kind + ':' + to;
+const isOverdue = d => !d.result && d.due && daysBetween(d.due, today()) > 5;
 function lettersFor(it){
-  const rec = recommend(it), ds = S.disputes.filter(d => d.itemId === it.id);
-  const list = rec.letters.map(l => ({...l, sent: ds.find(d => d.kind === l.kind && d.to === l.to)}));
+  const rec = recommend(it), ds = S.disputes.filter(d => d.itemId === it.id), opt = it.opt || {};
+  const list = rec.letters.filter(l => !l.optional || opt[optKey(l.kind, l.to)]).map(l => ({kind:l.kind, to:l.to}));
+  Object.keys(opt).filter(k => opt[k]).forEach(k => {
+    const [kind, to] = k.split(':');
+    if(!list.some(l => l.kind === kind && l.to === to) && !conflictsFor(it, kind).length && pickableKinds(it).includes(kind)) list.push({kind, to});
+  });
+  list.forEach(l => l.sent = ds.find(d => d.kind === l.kind && d.to === l.to));
   ds.filter(d => d.result === 'verified' && d.to in BUREAUS && !itemDone(it)).forEach(d => {
     list.push({kind:'mov', to:d.to, did:d.id, sent: ds.find(x => x.kind === 'mov' && x.to === d.to && x.mailed >= d.mailed)});
   });
+  ds.filter(d => isOverdue(d) && FOLLOWUP_KINDS.includes(d.kind) && !itemDone(it)).forEach(d => {
+    list.push({kind:'noanswer', to:d.to, did:d.id, sent: ds.find(x => x.kind === 'noanswer' && x.to === d.to && x.mailed >= d.mailed)});
+  });
   return list;
 }
+/* All letters ready to mail, across every open item */
+function readyLetters(){
+  const out = [];
+  S.items.filter(it => !itemDone(it)).forEach(it => lettersFor(it).filter(l => !l.sent).forEach(l => out.push(Object.assign({it}, l))));
+  return out;
+}
+const overdueList = () => S.disputes.filter(d => isOverdue(d) && FOLLOWUP_KINDS.includes(d.kind) && findItem(d.itemId));
 
 /* ===================== Letters ===================== */
 function profileBlock(){
@@ -394,20 +608,20 @@ function idBlock(){
   const p = S.profile, out = [];
   out.push(`Date of birth: ${p.dob ? fmtLong(p.dob) : '[date of birth]'}`);
   out.push(`Social Security number: _____ - ____ - ${p.ssn4 || '____'}`);
-  if(p.prevAddr) out.push(`Previous address (past 2 years): ${p.prevAddr.replace(/\n/g, '; ')}`);
+  if(p.prevAddr) out.push(`Previous address (past 2 years): ${p.prevAddr.replace(/\n/g, ', ')}`);
   if(p.reportNo) out.push(`Report number: ${p.reportNo}`);
   return out.join('\n');
 }
 function recipient(it, to){
   if(BUREAUS[to]) return BUREAUS[to].addr;
   const a = ((to === 'collector' ? it.collectorAddr : it.creditorAddr) || '').trim();
-  const nm = to === 'collector' ? (it.collector || '[Collection agency name]') : (it.creditor || '[Company name]');
+  const nm = to === 'collector' ? (it.collector || it.creditor || '[Collection agency name]') : (it.creditor || '[Company name]');
   return [nm, ...(a ? a.split('\n').map(s=>s.trim()).filter(Boolean) : ['[Mailing address from your report or their letter]'])];
 }
 function itemLines(it){
   const L = [];
   L.push(`Company: ${it.creditor || '[company name]'}`);
-  if(it.collector && (it.type==='collection' || it.type==='medical')) L.push(`Collection agency: ${it.collector}`);
+  if(it.collector && isColl(it)) L.push(`Collection agency: ${it.collector}`);
   if(it.last4) L.push(acctPartial(it) ? `Account number as shown on my report: ${it.last4.replace(/…$/, '')}…` : `Account number ending in: ${it.last4}`);
   if(it.type === 'inquiry') L.push(`Inquiry date: ${it.dofd ? fmtLong(it.dofd) : '[date]'}`);
   else if(it.dofd) L.push(`Date reported: ${fmtLong(it.dofd)}`);
@@ -415,23 +629,65 @@ function itemLines(it){
   if(it.reportedAs) L.push(`Reported as: ${it.reportedAs}`);
   return L.join('\n');
 }
+const csv = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+/* Tap-to-pick answers */
+const WRONG_OPTS = [['balance','Balance'],['dates','Dates'],['lates','Late marks'],['status','Status'],['paid','Shows unpaid, but I paid'],['twice','Listed twice'],['other','Something else']];
+const WRONG_TXT = {balance:'the balance is wrong', dates:'the dates are wrong', lates:'the late payment marks are wrong', status:'the account status is wrong', paid:'it shows as unpaid, but I paid it', twice:'the same debt is listed more than once'};
+const PROOF_OPTS = [['bank','Bank statement'],['receipt','Payment receipt'],['letter','Letter from the company'],['paidletter','Paid-in-full letter'],['ftc','FTC identity theft report'],['police','Police report']];
+const PROOF_TXT = {bank:'Copy of my bank statement showing the payment', receipt:'Copy of my payment receipt or confirmation', letter:'Copy of the letter from the company', paidletter:'Copy of the paid-in-full letter', ftc:'Copy of my FTC identity theft report from IdentityTheft.gov', police:'Copy of my police report'};
+const GW_OPTS = [['autopay','Autopay failed'],['banks','Switched banks'],['job','Lost job or hours cut'],['medical','Medical issue'],['family','Family emergency'],['moved','Moved and missed mail'],['road','On the road and missed it'],['oversight','Simple oversight'],['other','Other']];
+const GW_PHRASE = {autopay:'my automatic payment did not go through', banks:'I was switching banks and the payment was missed during the change', job:'my income from work dropped',
+  medical:'I was dealing with a medical issue', family:'I was dealing with a family emergency', moved:'I moved and missed the mail with my bill', road:'I was on the road and missed the due date'};
+const GW_MONTHS = {'3':'the last 3 months', '6':'the last 6 months', '12':'12 months or more'};
+const joinAnd = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + (a.length > 2 ? ',' : '') + ' and ' + a.at(-1);
+/* Writes 1–2 honest sentences from your picks only. Nothing is added that you didn't pick. */
+function gwSentence(f){
+  const rs = csv(f.gwReasons), parts = rs.filter(r => GW_PHRASE[r]).map(r => GW_PHRASE[r]);
+  const other = rs.includes('other') ? String(f.gwOther || '').trim().replace(/[.!\s]+$/, '') : '';
+  if(other) parts.push(/^(I|I'm|I've)\b/.test(other) || /^[A-Z]{2}/.test(other) ? other : other.charAt(0).toLowerCase() + other.slice(1));
+  const what = f.type === 'late' ? 'The late payment' : 'This';
+  let s1 = parts.length ? `${what} happened because ${joinAnd(parts)}.` : '';
+  if(rs.includes('oversight')) s1 = parts.length ? s1 + ' It was also an honest oversight on my part.' : `${what} was a simple oversight on my part.`;
+  let s2 = '';
+  if(f.type === 'late'){ if(f.current === 'yes') s2 = f.months ? `The account is current now, and I have paid on time for ${GW_MONTHS[f.months]}.` : 'The account is current now.'; }
+  else if(f.paid === 'yes') s2 = 'The balance is paid in full now.';
+  return [s1, s2].filter(Boolean).join(' ');
+}
+/* Short warnings when typed words go against the answers */
+function storyWarnings(f, text){
+  const w = [], t = String(text || '');
+  if(f.type === 'late' && f.current !== 'yes' && /\bcurrent\b/i.test(t) && !/\bnot\s+(yet\s+)?current\b/i.test(t)) w.push('You didn\'t say the account is current, so the letter can\'t say it is.');
+  if(f.paid !== 'yes' && f.type !== 'late' && /\bpaid\s+(in\s+full|off)\b/i.test(t)) w.push('You didn\'t say it\'s paid off, so the letter can\'t say it is.');
+  if(f.type === 'late' && f.months !== '12' && /\b(12|twelve)\s+months|\b(a|one|over a)\s+year\b/i.test(t)) w.push('You picked fewer than 12 months of on-time payments.');
+  return w;
+}
 function proofList(it, o){
   const E = [];
   if(o && o.id){ E.push('Copy of my driver\'s license or state ID'); E.push('Copy of a utility bill or bank statement showing my current address'); }
   if(o && o.page) E.push('Copy of the credit report page with the item circled');
-  (it.proof || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => E.push(s));
-  return E;
+  if(it.proofHave !== 'no'){
+    csv(it.proofPicks).forEach(k => PROOF_TXT[k] && E.push(PROOF_TXT[k]));
+    (it.proof || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => E.push(s));
+  }
+  return [...new Set(E)];
 }
-const needsSSN = kind => ['bureau611','personal611','inquiry604','block605B','obsolete605','mov'].includes(kind);
+const hasProof = it => it.proofHave !== 'no' && (csv(it.proofPicks).length || (it.proof || '').trim());
+function wrongSentence(it){
+  const picks = csv(it.wrongWhat).filter(k => WRONG_TXT[k]).map(k => WRONG_TXT[k]);
+  const extra = (it.whatWrong || '').trim();
+  if(!picks.length && !extra) return 'This information is inaccurate.';
+  return 'This information is inaccurate.' + (picks.length ? ' Specifically, ' + joinAnd(picks) + '.' : '') + (extra ? ' ' + extra.replace(/\s*$/, '').replace(/([^.!?])$/, '$1.') : '');
+}
+const needsSSN = kind => ['bureau611','personal611','inquiry604','block605B','obsolete605','mov','noanswer'].includes(kind);
 function buildLetter(it, kind, to, dispute){
-  const wrong = (it.whatWrong || '').trim();
   let subject = '', body = '', enc = [], greet = 'To whom it may concern,';
+  const proofLine = hasProof(it) ? ' I have enclosed copies of documents that support my dispute.' : '';
   switch(kind){
     case 'bureau611': {
-      const med = it.type === 'medical' && (it.paid==='yes' || (num(it.amount)>0 && num(it.amount)<500));
+      const med = medPolicy(it) && it.mine !== 'no';
       const reason = it.mine === 'no' ? 'This account does not belong to me. I never opened it or agreed to pay it.'
         : med ? `This is a medical collection ${it.paid==='yes' ? 'that has been paid' : 'under $500'}. Your company has stated that it does not include ${it.paid==='yes' ? 'paid medical collections' : 'medical collections under $500'} on credit reports.`
-        : 'This information is inaccurate or incomplete.';
+        : wrongSentence(it);
       subject = `Dispute of inaccurate information, ${letterRef(it)}`;
       body = `I am disputing the following information in my credit file under section 611 of the Fair Credit Reporting Act (15 U.S.C. § 1681i).
 
@@ -440,9 +696,9 @@ ${idBlock()}
 DISPUTED ITEM
 ${itemLines(it)}
 
-${reason}${wrong ? ' ' + wrong : ''}
+${reason}
 
-Please investigate this item and delete it or correct it. Under the FCRA you must complete your investigation within 30 days, send all relevant information I have provided to the company that reported it, and send me the written results and a free copy of my report if anything changes. I have enclosed copies of documents that support my dispute.`;
+Please investigate this item within 30 days, forward all relevant information I have provided to the company that reported it, and delete or correct it if it cannot be verified as accurate. Please send me the written results of your investigation and an updated copy of my credit report.${proofLine}`;
       enc = proofList(it, {id:true, page:true}); break;
     }
     case 'personal611':
@@ -452,7 +708,7 @@ Please investigate this item and delete it or correct it. Under the FCRA you mus
 ${idBlock()}
 
 Incorrect information in my file: ${it.reportedAs || it.creditor || '[name, address, or employer that is wrong]'}
-Correct information: ${wrong || '[what it should say]'}
+Correct information: ${(it.whatWrong || '').trim() || '[what it should say]'}
 
 Please remove or correct this information and send me the results of your investigation within 30 days.`;
       enc = proofList(it, {id:true, page:true}); break;
@@ -462,27 +718,42 @@ Please remove or correct this information and send me the results of your invest
 
 ${itemLines(it)}
 
-${it.mine === 'no' ? 'This account does not belong to me.' : 'The information you are reporting is inaccurate.'}${wrong ? ' ' + wrong : ''}
+${it.mine === 'no' ? 'This account does not belong to me. I never opened it or agreed to pay it.' : wrongSentence(it)}
 
-Please investigate, correct what you report to Equifax, Experian and TransUnion, and send me your written results within 30 days. While this dispute is open, any information you report about this account must show that I dispute it, as required by section 623(a)(3). I have enclosed copies of documents that support my dispute.`;
+Please investigate, correct what you report to Equifax, Experian and TransUnion, and send me your written results within 30 days. While this dispute is open, any information you report about this account must show that I dispute it, as required by section 623(a)(3).${proofLine}`;
       enc = proofList(it, {page:true}); break;
     case 'inquiry604':
-      subject = `Dispute of unauthorized inquiry, ${it.creditor || '[company]'}`;
-      body = `I am disputing a hard inquiry in my credit file under sections 604 and 611 of the Fair Credit Reporting Act.
+      subject = `Dispute of unauthorized hard inquiry, ${it.creditor || '[company]'}${it.dofd ? ', ' + fmtLong(it.dofd) : ''}`;
+      body = `I am writing to dispute a hard inquiry in my credit file. I did not authorize this inquiry.
 
 ${idBlock()}
 
 DISPUTED INQUIRY
 ${itemLines(it)}
 
-I did not apply for credit with this company and did not authorize it to obtain my credit report. Under section 604 (15 U.S.C. § 1681b), a credit report may only be furnished for a permissible purpose. Please investigate and remove this inquiry if the company cannot show that I authorized it, and send me the written results.`;
+I did not apply for credit with this company and did not give it permission to obtain my credit report. No permissible purpose existed for this inquiry under section 604 of the Fair Credit Reporting Act (15 U.S.C. § 1681b).
+
+Under section 611 of the FCRA (15 U.S.C. § 1681i), please investigate this inquiry within 30 days of receiving this letter. If you cannot verify that I authorized it, please delete it from my credit file.
+
+Please send me the written results of your investigation and an updated copy of my credit report.`;
       enc = proofList(it, {id:true, page:true}); break;
     case 'inquiryCo':
-      subject = 'Credit inquiry without my authorization';
-      body = `Your company obtained my credit report on ${it.dofd ? fmtLong(it.dofd) : '[date]'}. I did not apply for credit with you and did not give you permission to pull my report.
+      subject = `Request for proof of authorization, credit inquiry${it.dofd ? ' on ' + fmtLong(it.dofd) : ''}`;
+      body = `Your company obtained my credit report${it.dofd ? ' on ' + fmtLong(it.dofd) : ''}. I did not authorize this. I did not apply for credit with you and did not give you permission to pull my report.
 
-Under section 604 of the Fair Credit Reporting Act (15 U.S.C. § 1681b), a company may only obtain a credit report for a permissible purpose. Please either send me a copy of the application or authorization you relied on, or ask each credit bureau that shows this inquiry to remove it and send me written confirmation.`;
+Under section 604 of the Fair Credit Reporting Act (15 U.S.C. § 1681b), a company may only obtain a credit report for a permissible purpose. Please send me a copy of the signed application or other proof that I authorized this credit check.
+
+If you cannot provide proof of my authorization, please contact each credit bureau that shows this inquiry, ask them to remove it, and confirm to me in writing that you have done so.`;
       enc = proofList(it, {page:true}); break;
+    case 'inquiryAsk':
+      greet = 'Dear Customer Care team,';
+      subject = `Request to remove credit inquiry${it.dofd ? ' from ' + fmtLong(it.dofd) : ''}`;
+      body = `Your company made a hard inquiry on my credit report${it.dofd ? ' on ' + fmtLong(it.dofd) : ''} when I applied with you.
+
+I am working hard to rebuild my credit. As a courtesy, would you consider asking Equifax, Experian and TransUnion to remove this inquiry from my credit reports? I understand you are not required to do this.
+
+Thank you for your time and consideration.`;
+      break;
     case 'validation809':
       subject = `Dispute and request for validation${it.last4 ? ', account ' + acctEnd(it) : ''}`;
       body = `I am responding to your collection notice${it.noticeDate ? ' dated ' + fmtLong(it.noticeDate) : ''}. Under section 809(b) of the Fair Debt Collection Practices Act (15 U.S.C. § 1692g) and Regulation F (12 C.F.R. § 1006.34), I dispute this debt and request verification.
@@ -502,11 +773,11 @@ Please stop collection until you send this information. If you report this debt 
       subject = `Goodwill request, ${letterRef(it)}`;
       const story = (it.story || '').trim();
       const what = it.type === 'late' ? 'late payment' : 'negative mark';
-      body = `I am writing to ask for a goodwill adjustment on my account ${it.last4 ? acctEnd(it) : 'ending ____'}. Your company reported a ${what}${it.dofd ? ' for ' + MONTHS_L[Number(it.dofd.slice(5,7))-1] + ' ' + it.dofd.slice(0,4) : ''} to the credit bureaus.
+      body = `I am writing to ask for a goodwill adjustment on my account${it.last4 ? ' ' + acctEnd(it) : ''}. Your company reported a ${what}${it.dofd ? ' for ' + MONTHS_L[Number(it.dofd.slice(5,7))-1] + ' ' + it.dofd.slice(0,4) : ''} to the credit bureaus.
 
-${story || '[In one or two sentences, explain honestly what happened, such as a job change, illness, a move, or a missed autopay.]'}
+${story || '[Tap "Change answers" and pick what happened. The app writes this part for you.]'}
 
-That ${what} does not reflect how I handle my account. ${it.paid === 'yes' || it.type === 'late' ? 'My account is current, and I have set up automatic payments so it won\'t happen again.' : 'I have taken steps to make sure it won\'t happen again.'} I value being your customer and am working hard to rebuild my credit.
+I value being your customer and I am working to rebuild my credit.
 
 As a courtesy, would you consider removing this ${what} from my reports with Equifax, Experian and TransUnion? It would mean a lot to me. Thank you for your time and consideration.`;
       break;
@@ -533,8 +804,9 @@ ${idBlock()}
 ITEM TO BLOCK
 ${itemLines(it)}
 
-I have enclosed proof of my identity and a copy of my identity theft report. Under section 605B, you must block this information within 4 business days of receiving this request and notify the company that reported it.`;
+I have enclosed proof of my identity and a copy of my identity theft report. Under section 605B, you must block this information within 4 business days of receiving this request and notify the company that reported it. Please send me written confirmation and an updated copy of my credit report.`;
       enc = ['Copy of my driver\'s license or state ID','Copy of a utility bill or bank statement showing my current address','Copy of my identity theft report (FTC report from IdentityTheft.gov and/or police report)','Copy of the credit report page with the item circled', ...proofList(it,{})];
+      enc = [...new Set(enc)];
       break;
     case 'obsolete605':
       subject = `Removal of outdated information, ${letterRef(it)}`;
@@ -556,10 +828,25 @@ ${idBlock()}
 
 ${itemLines(it)}
 
-Under section 611(a)(7) of the Fair Credit Reporting Act, please send me a description of the procedure you used to determine that this information is accurate, including the name, address and phone number of the company you contacted, within 15 days.
+Under section 611(a)(7) of the Fair Credit Reporting Act (15 U.S.C. § 1681i(a)(7)), please send me a description of the procedure you used to determine that this information is accurate, including the name, address and phone number of the company you contacted, within 15 days.
 
-I continue to dispute this item. ${(it.newInfo||'').trim() ? 'Here is new information you did not have before: ' + it.newInfo.trim() : '[Add any new information or proof here that you did not send the first time.]'} Please reinvestigate and delete or correct it.`;
+I continue to dispute this item. ${(it.newInfo||'').trim() ? 'Here is new information you did not have before: ' + it.newInfo.trim() : ''} Please reinvestigate and delete or correct it.`.replace(/ {2,}/g, ' ');
       enc = proofList(it, {id:true, page:true}); break;
+    }
+    case 'noanswer': {
+      const d = dispute || {};
+      const bureau = !!BUREAUS[to];
+      subject = `Second request: no response to my dispute, ${it.type === 'inquiry' ? 'inquiry by ' + (it.creditor || '[company]') : letterRef(it)}`;
+      body = `On ${d.mailed ? fmtLong(d.mailed) : '[date]'} I mailed you a dispute${d.cert ? ' by certified mail (tracking number ' + d.cert + ')' : ''}. More than 30 days have passed, and I have not received the results of your investigation.
+
+${bureau ? idBlock() + '\n\n' : ''}${itemLines(it)}
+
+${bureau ? 'Under section 611(a)(1) of the Fair Credit Reporting Act (15 U.S.C. § 1681i(a)(1)), you were required to complete your investigation within 30 days. Information that cannot be verified within that time must be promptly deleted under section 611(a)(5)(A). Please delete this item now and send me written confirmation and an updated copy of my credit report.'
+  : 'Under section 623(a)(8)(E) of the Fair Credit Reporting Act, you were required to complete your investigation of my direct dispute within 30 days. Please correct or delete what you report about this account to Equifax, Experian and TransUnion and send me written confirmation.'}
+
+A copy of my original letter and my mailing receipt are enclosed.`;
+      enc = [...(bureau ? ['Copy of my driver\'s license or state ID','Copy of a utility bill or bank statement showing my current address'] : []), 'Copy of my original dispute letter', 'Copy of my certified mail receipt'];
+      break;
     }
   }
   const from = profileBlock(), toLines = recipient(it, to), date = fmtLong(today()), name = S.profile.name || '[Your name]';
@@ -590,6 +877,20 @@ function coverChecklist(L){
   if(k === 'payfordelete') c.push('Do NOT pay until you get their signed agreement');
   c.push('Make a copy of everything for your records');
   c.push('Mail by USPS Certified Mail, Return Receipt Requested');
+  c.push('Keep the tracking number and enter it in the app');
+  return c;
+}
+/* Checklist shown under each letter in the app (ticks are saved on this phone) */
+function mailChecklist(L){
+  const k = L.kind, c = [];
+  if(needsSSN(k) || ['bureau611','block605B','noanswer'].includes(k)){ c.push(['id','Copy of your driver\'s license or state ID']); c.push(['addr','Proof of address (utility bill or bank statement)']); }
+  L.enc.filter(e => !/license or state ID|showing my current address/.test(e)).forEach((e, i) => c.push(['p' + i, e]));
+  c.push(['sign', S.profile.sig ? 'Check your signature on the printed letter' : 'Sign the letter in ink']);
+  if(needsSSN(k)) c.push(['ssn', 'Write your full Social Security number on the line by hand']);
+  if(k === 'payfordelete') c.push(['nopay', 'Don\'t pay until you have their signed agreement']);
+  if(k === 'block605B') c.push(['ftc', 'File at IdentityTheft.gov first and include the report']);
+  c.push(['cert', 'Send by USPS Certified Mail with Return Receipt']);
+  c.push(['track', 'Keep the tracking number (enter it when you tap Mark as mailed)']);
   return c;
 }
 function coverHTML(L){
@@ -709,27 +1010,31 @@ function nextDue(day){
   return d.toISOString().slice(0,10);
 }
 function disputeState(d){
-  if(d.result === 'removed' || d.result === 'corrected') return {label:RESULTS[d.result], cls:'green', dot:'green', group:'done'};
-  if(d.result === 'verified') return {label:'Verified', cls:'amber', dot:'warn', group:'follow'};
-  if(d.result === 'noanswer') return {label:'No answer', cls:'bad', dot:'bad', group:'follow'};
-  if(d.result) return {label:RESULTS[d.result], cls:'', dot:'', group:'done'};
-  if(d.due && d.due < today()) return {label:'Overdue', cls:'bad', dot:'bad', group:'wait'};
-  if(d.due && daysBetween(today(), d.due) <= 7) return {label:'Due ' + fmtShort(d.due), cls:'bad', dot:'warn', group:'wait'};
-  return {label:'Waiting', cls:'amber', dot:'info', group:'wait'};
+  if(d.result === 'removed' || d.result === 'corrected') return {label:RESULTS[d.result], cls:'green', dot:'green', group:'done', step:3};
+  if(d.result === 'verified') return {label:'Verified (no change)', cls:'amber', dot:'warn', group:'done', step:3};
+  if(d.result === 'noanswer') return {label:'No answer', cls:'bad', dot:'bad', group:'done', step:3};
+  if(d.result) return {label:RESULTS[d.result], cls:'', dot:'', group:'done', step:3};
+  if(isOverdue(d)) return {label:'No answer – 35+ days', cls:'bad', dot:'bad', group:'wait', step:2, overdue:true};
+  if(d.due && d.due < today()) return {label:'Past due', cls:'bad', dot:'bad', group:'wait', step:2};
+  if(d.mailed && daysBetween(d.mailed, today()) < 5) return {label:'Mailed', cls:'info', dot:'info', group:'wait', step:1};
+  return {label:'Waiting', cls:'amber', dot:'info', group:'wait', step:2};
 }
+const daysLeftTxt = d => { if(!d.due) return ''; const n = daysBetween(today(), d.due); return n > 1 ? n + ' days left' : n === 1 ? '1 day left' : n === 0 ? 'due today' : Math.abs(n) + ' days late'; };
+const profileReady = () => { const p = S.profile; return !!(p.name && p.addr1 && p.city && p.zip); };
 function nextSteps(){
-  const steps = [], t = today(), p = S.profile;
-  if(!p.name || !p.addr1) steps.push({tone:'info', t:'Add your name and address for your letters', a:'profile'});
-  if(!S.items.length) steps.push({tone:'info', t:'Get your 3 free reports at AnnualCreditReport.com', a:'gotoItems'});
-  S.disputes.filter(d => !d.result).forEach(d => {
+  const steps = [], t = today();
+  if(!profileReady()) steps.push({tone:'info', t:'Save My info once. Every letter fills in from it', a:'profile'});
+  if(!S.items.length && !S.reports.length) steps.push({tone:'info', t:'Get your 3 free reports at AnnualCreditReport.com, then scan them', a:'gotoItems'});
+  overdueList().forEach(d => { const it = findItem(d.itemId); steps.push({tone:'bad', t:`No answer from ${toName(it,d.to)} after 35 days – follow-up letter ready`, a:'letter', id:it.id, k:'noanswer', to:d.to, did:d.id}); });
+  S.disputes.filter(d => !d.result && !isOverdue(d) && d.due && daysBetween(t, d.due) <= 7).forEach(d => {
     const it = findItem(d.itemId); if(!it) return;
-    if(d.due && d.due < t) steps.push({tone:'bad', t:`No answer from ${toName(it,d.to)} – record it or complain`, a:'dispute', id:d.id});
-    else if(d.due && daysBetween(t, d.due) <= 7) steps.push({tone:'warn', t:`Answer due from ${toName(it,d.to)} in ${daysBetween(t,d.due)} days`, a:'dispute', id:d.id});
+    steps.push({tone:'warn', t:`Response from ${toName(it,d.to)} due ${fmtShort(d.due)}`, a:'dispute', id:d.id});
   });
-  S.items.filter(it => !itemDone(it)).forEach(it => {
-    const left = lettersFor(it).filter(l => !l.sent).length;
-    if(left) steps.push({tone:'green', t:`${recommend(it).title.split(':')[0]}: ${itemName(it)} – ${left} letter${left>1?'s':''} ready`, a:'item', id:it.id});
-  });
+  const undecided = allInquiries().filter(e => { const it = e.itemId && findItem(e.itemId); return !it || !inqVerdict(it); }).length;
+  if(undecided) steps.push({tone:'warn', t:`Review ${undecided} hard inquir${undecided > 1 ? 'ies' : 'y'} (3 taps each)`, a:'reviewInq'});
+  const ready = readyLetters().length;
+  if(ready) steps.push({tone:'green', t:`${ready} letter${ready > 1 ? 's' : ''} ready to print and mail`, a:'gotoLetters'});
+  S.items.filter(it => !itemDone(it) && it.type !== 'inquiry' && !it.mine && it.type !== 'personal').forEach(it => steps.push({tone:'info', t:`Answer a few questions: ${itemName(it)}`, a:'editItem', id:it.id}));
   utilization().cards.forEach(c => {
     const pct = num(c.limit) ? num(c.balance)/num(c.limit)*100 : 0;
     if(pct >= 30) steps.push({tone:'warn', t:`Pay down ${c.name} – at ${Math.round(pct)}%`, a:'account', id:c.id});
@@ -763,16 +1068,59 @@ function scoreChart(){
 }
 
 /* ===================== Navigation ===================== */
-let tab = 'home', page = null, dFilter = 'all';
-const TABS = [['home','Home','home'],['items','Report','report'],['letters','Disputes','send'],['cards','Cards','cards'],['more','Learn','learn']];
+let tab = 'home', page = null, dFilter = 'auto';
+const TABS = [['home','Home','home'],['items','Report','report'],['letters','Letters','send'],['cards','Cards','cards'],['more','Learn','learn']];
 function go(p){ page = p; render(); }
 function render(){
-  $('#tabs').innerHTML = TABS.map(([k,l,ic]) => `<button data-a="tab" data-k="${k}" class="${tab===k?'on':''}">${IC[ic]}${l}</button>`).join('');
+  const od = overdueList().length;
+  $('#tabs').innerHTML = TABS.map(([k,l,ic]) => `<button data-a="tab" data-k="${k}" class="${tab===k?'on':''}">${IC[ic]}${l}${k==='letters' && od ? '<i class="navdot"></i>' : ''}</button>`).join('');
   $('#main').innerHTML = page ? PAGES[page.type](page) : VIEWS[tab]();
   window.scrollTo(0,0);
 }
 const title = (t, right='') => `<div class="ptitle">${tab==='home'?`<img src="${LOGO}" alt="">`:''}<h1>${t}</h1>${right}</div>`;
 const backBtn = (label, a, extra='') => `<button class="back" data-a="${a}" ${extra}>${IC.back}${label}</button>`;
+const bureauNames = b => ALL3.filter(k => b && b[k]).map(k => BUREAUS[k].name).join(', ') || 'Bureau not set';
+const stepAttrs = s => `data-a="${s.a}"${s.id ? ` data-id="${s.id}"` : ''}${s.k ? ` data-k="${s.k}"` : ''}${s.to ? ` data-to="${s.to}"` : ''}${s.did ? ` data-d="${s.did}"` : ''}`;
+
+/* ===== Hard inquiries, gathered from every saved report (and any you added by hand) ===== */
+const inqKey = (name, date) => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '') + ':' + (date || '');
+function allInquiries(){
+  const map = new Map();
+  S.reports.forEach(r => (r.hits || []).forEach((h, i) => {
+    if(h.type !== 'inquiry') return;
+    const date = (h.fields && h.fields.dofd) || '', key = inqKey(h.creditor, date);
+    let e = map.get(key);
+    if(!e){ e = {key, company: h.creditor || 'Unknown company', date, bureaus: {}, hits: [], itemId: null, addr: ''}; map.set(key, e); }
+    if(r.bureau) e.bureaus[r.bureau] = true;
+    e.hits.push({r: r.id, i});
+    if(h.itemId && findItem(h.itemId)) e.itemId = h.itemId;
+    if(!e.addr && h.fields && h.fields.creditorAddr) e.addr = h.fields.creditorAddr;
+  }));
+  const linked = new Set([...map.values()].map(e => e.itemId).filter(Boolean));
+  S.items.filter(it => it.type === 'inquiry' && !linked.has(it.id)).forEach(it => {
+    map.set('item:' + it.id, {key: 'item:' + it.id, company: it.creditor, date: it.dofd, bureaus: Object.assign({}, it.bureaus), hits: [], itemId: it.id, addr: it.creditorAddr});
+  });
+  return [...map.values()].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+/* Negative items found: your items plus report lines you haven't opened yet */
+function foundCount(){
+  const keys = new Set();
+  S.reports.forEach(r => (r.hits || []).forEach(h => { if(!(h.itemId && findItem(h.itemId))) keys.add(h.type === 'inquiry' ? 'i:' + inqKey(h.creditor, h.fields && h.fields.dofd) : h.key || h.title); }));
+  return S.items.length + keys.size;
+}
+function inqStatus(e){
+  const it = e.itemId && findItem(e.itemId);
+  const v = it ? inqVerdict(it) : '';
+  if(it && itemDone(it)) return {pill:'<span class="pill green">Removed ✓</span>', v};
+  if(v === 'notmine'){ const left = lettersFor(it).filter(l => !l.sent).length; return {pill: left ? `<span class="pill amber">${left} letters ready</span>` : '<span class="pill info">Mailed</span>', v}; }
+  if(v === 'mine') return {pill:'<span class="pill">Accurate</span>', v};
+  if(v === 'unsure') return {pill:'<span class="pill warn">Check later</span>', v};
+  return {pill:'', v};
+}
+function inqRow(e, i){
+  const st = inqStatus(e);
+  return `<div class="li tap" data-a="inqOpen" data-k="${esc(e.key)}"><div class="grow"><div class="t">${esc(e.company)}</div><div class="small muted">${e.date ? fmtDate(e.date) : 'Date unknown'} · ${esc(bureauNames(e.bureaus))}</div></div>${st.pill || '<button class="btn-sm btnO" style="white-space:nowrap" data-a="inqOpen" data-k="' + esc(e.key) + '">Start a dispute?</button>'}</div>`;
+}
 
 /* ===================== Views ===================== */
 const VIEWS = {
@@ -780,12 +1128,27 @@ const VIEWS = {
     const sc = scoresSorted(), last = sc.at(-1);
     const avg = last ? avgOf(last) : 0;
     const u = utilization();
-    const open = S.items.filter(i => !itemDone(i)).length, gone = S.items.filter(itemDone).length;
-    const waiting = S.disputes.filter(d => !d.result).length;
+    const gone = S.items.filter(itemDone).length;
+    const mailed = S.disputes.filter(d => findItem(d.itemId)).length;
+    const waiting = S.disputes.filter(d => !d.result && findItem(d.itemId)).sort((a,b) => (a.due||'') < (b.due||'') ? -1 : 1);
+    const next = waiting[0];
+    const od = overdueList();
     const steps = nextSteps();
     const aging = S.items.filter(i => !itemDone(i) && agesOff(i) && i.type !== 'inquiry').sort((a,b)=>agesOff(a)<agesOff(b)?-1:1).slice(0,3);
     const chart = scoreChart();
-    return `${title('Home', `<button class="icon-btn" data-a="profile" aria-label="My info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>`)}
+    return `${title('Home', `<button class="icon-btn" data-a="profile" aria-label="My info"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>`)}
+    ${od.length ? `<div class="alert tap" data-a="gotoLetters"><b>${od.length} letter${od.length>1?'s':''}: no answer after 35 days</b><span>Follow-up letter${od.length>1?'s are':' is'} ready. Tap to open.</span></div>` : ''}
+    ${!profileReady() ? `<div class="card tap" data-a="profile" style="border:1.5px solid var(--g)"><b style="font-size:17px">Set up My info once</b><div class="small muted" style="margin:2px 0 10px">Name, address, date of birth, last 4 of SSN. Every letter fills in from it. Stays on this phone.</div><button class="full bigbtn" data-a="profile">Set up My info</button></div>` : ''}
+    <div class="sum">
+      <div class="tap" data-a="gotoItems"><b>${foundCount()}</b><span>Items found</span></div>
+      <div class="tap" data-a="gotoLetters"><b>${mailed}</b><span>Letters mailed</span></div>
+      <div class="tap" data-a="gotoItems"><b>${gone}</b><span>Items removed</span></div>
+      <div class="tap" data-a="${next ? 'dispute' : 'gotoLetters'}" ${next ? `data-id="${next.id}"` : ''}><b style="font-size:${next ? '17px' : '22px'}">${next ? fmtShort(next.due) : '–'}</b><span>${next ? 'Next deadline · ' + esc(toName(findItem(next.itemId), next.to)) : 'Next deadline'}</span></div>
+    </div>
+    <div class="card"><h3 style="font-size:17px">Next steps</h3>
+      <div class="list steps">${steps.length ? steps.slice(0,7).map(s => `<div class="li tap" ${stepAttrs(s)}><div class="dot ${s.tone}"></div><div class="grow t">${esc(s.t)}</div><div class="chev">›</div></div>`).join('')
+      : '<div class="empty"><b>All caught up</b>Pay on time and keep balances low. That\'s what moves the score now.</div>'}</div>
+    </div>
     <div class="hero">
       <svg class="deco" viewBox="0 0 150 110" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 92c40 6 80-14 110-58"/><path d="M98 30l26-4-3 26"/></svg>
       <div class="row between"><div class="lbl">Your Credit Score${last ? ' · ' + fmtShort(last.date) : ''}</div><button class="btn-sm" data-a="addScore">+ Score</button></div>
@@ -794,15 +1157,6 @@ const VIEWS = {
     </div>
     ${last ? `<div class="bur">${['eq','ex','tu'].map(b=>`<div><span>${BUREAUS[b].name}</span><b>${num(last[b])||'–'}</b></div>`).join('')}</div>` : '<div style="height:12px"></div>'}
     ${chart ? `<div class="card"><div class="row between"><b style="font-size:15px">Your score</b><span class="small" style="color:var(--g);font-weight:700">Goal: ${S.goal}</span></div>${chart}</div>` : ''}
-    <div class="tiles">
-      <div class="tile tap" data-a="gotoItems"><div class="n">${IC.wrench}${open}</div><span>Items to fix</span></div>
-      <div class="tile tap" data-a="gotoLetters"><div class="n">${IC.plane}${waiting}</div><span>Disputes out</span></div>
-      <div class="tile tap" data-a="gotoItems"><div class="n">${IC.ok}${gone}</div><span>Removed</span></div>
-    </div>
-    <div class="card"><h3 style="font-size:17px">Next steps</h3>
-      <div class="list steps">${steps.length ? steps.slice(0,7).map(s => `<div class="li tap" data-a="${s.a}" ${s.id ? `data-id="${s.id}"` : ''}><div class="dot ${s.tone}"></div><div class="grow t">${esc(s.t)}</div><div class="chev">›</div></div>`).join('')
-      : '<div class="empty"><b>All caught up</b>Pay on time and keep balances low. That\'s what moves the score now.</div>'}</div>
-    </div>
     <div class="card tap" data-a="gotoCards"><h3 style="font-size:17px">Card balances</h3>
       ${u.cards.length ? `<div class="row between small"><span class="muted">Overall utilization</span><b style="font-size:15px">${Math.round(u.pct||0)}%</b></div><div class="bar"><i class="${utilTone(u.pct)}" style="width:${Math.min(100,u.pct||0)}%"></i></div><div class="small muted" style="margin-top:8px">Aim for under 30% to help your score grow.</div>`
       : '<div class="small muted">Add your cards to see how much of your limits you\'re using, about 30% of your score.</div>'}
@@ -811,27 +1165,41 @@ const VIEWS = {
   },
 
   items(){
-    const groups = [['Needs action', S.items.filter(i=>!itemDone(i))],['Done', S.items.filter(itemDone)]];
-    return `${title('Report', `<button class="icon-btn" data-a="addItem" aria-label="Add item" style="padding:0">${IC.plus.replace('<svg','<svg width="30" height="30"')}</button>`)}
-    <div class="grid2"><button data-a="scan">${S.reports.length ? `My reports (${S.reports.length})` : 'Scan my report'}</button><button class="btn2" data-a="addItem">+ Add item</button></div>
-    <p class="small muted" style="margin:10px 2px 0">Get all three reports free at AnnualCreditReport.com. Save each as a PDF, then tap Scan. Add each negative item, answer a few questions, and the app picks the right move and writes the letters.</p>
-    ${S.items.length ? groups.map(([g, arr]) => arr.length ? `<h2>${g} <span class="pill">${arr.length}</span></h2><div class="card list">${arr.map(itemRow).join('')}</div>` : '').join('')
-    : '<div class="card empty" style="margin-top:16px"><b>No items yet</b>Scan a report or add the late payments, collections and inquiries you see.</div>'}`;
+    const neg = S.items.filter(i => i.type !== 'inquiry');
+    const groups = [['Needs action', neg.filter(i=>!itemDone(i))],['Done', neg.filter(itemDone)]];
+    const inqs = allInquiries();
+    const unadded = [];
+    S.reports.forEach(r => (r.hits || []).forEach((h, i) => { if(h.type !== 'inquiry' && !(h.itemId && findItem(h.itemId)) && !unadded.some(x => x.h.key === h.key)) unadded.push({r, h, i}); }));
+    return `${title('Report', `<button class="icon-btn" data-a="addItem" aria-label="Add item" style="padding:0">${IC.plus.replace('<svg','<svg width="34" height="34"')}</button>`)}
+    <div class="grid2"><button class="bigbtn" data-a="scan">${S.reports.length ? `My reports (${S.reports.length})` : 'Upload my report'}</button><button class="btn2 bigbtn" data-a="addItem">+ Add item</button></div>
+    <p class="small muted" style="margin:10px 2px 0">Get all three reports free at AnnualCreditReport.com. Save each as a PDF, then tap Upload. The app lists your hard inquiries and negative items, asks a few tap questions, and writes the letters.</p>
+    ${inqs.length ? `<h2>Hard inquiries <span class="pill">${inqs.length}</span></h2>
+      <button class="full bigbtn" style="margin-bottom:10px" data-a="reviewInq">Review all inquiries</button>
+      <div class="card list">${inqs.map(inqRow).join('')}</div>` : ''}
+    ${unadded.length ? `<h2>From your reports <span class="pill">${unadded.length}</span></h2><div class="card list">${unadded.map(({r,h,i}) => `<div class="li"><div class="grow"><div class="t">${esc(h.title || h.creditor || TYPES[h.type])}</div><div class="small muted">${TYPES[h.type]} · ${esc(BUREAUS[r.bureau] ? BUREAUS[r.bureau].name : '')}</div></div><button class="btn-sm btnO" style="white-space:nowrap" data-a="addFromHit" data-r="${r.id}" data-i="${i}" data-home="1">Start a dispute?</button></div>`).join('')}</div>` : ''}
+    ${neg.length ? groups.map(([g, arr]) => arr.length ? `<h2>${g} <span class="pill">${arr.length}</span></h2><div class="card list">${arr.map(itemRow).join('')}</div>` : '').join('')
+    : (!inqs.length && !unadded.length ? '<div class="card empty" style="margin-top:16px"><b>No items yet</b>Upload a report, or add the late payments, collections and inquiries you see.</div>' : '')}`;
   },
 
   letters(){
-    const all = [...S.disputes].sort((a,b)=>a.mailed<b.mailed?1:-1).filter(d => findItem(d.itemId));
-    const g = {all, wait:all.filter(d=>disputeState(d).group!=='done'), done:all.filter(d=>disputeState(d).group==='done')};
-    const list = g[dFilter];
-    return `${title('Disputes')}
-    <div class="seg" style="margin-bottom:14px">${[['all','Mailed'],['wait','In progress'],['done','Completed']].map(([k,l])=>`<button data-a="dfilter" data-k="${k}" class="${dFilter===k?'on':''}">${l} (${g[k].length})</button>`).join('')}</div>
-    ${list.length ? list.map(disputeCard).join('') : `<div class="card empty"><b>${dFilter==='done'?'Nothing completed yet':'Nothing mailed yet'}</b>Open an item, print its letters, and tap "I mailed it". The countdown starts here.</div>`}
+    const ready = readyLetters();
+    const all = S.disputes.filter(d => findItem(d.itemId)).sort((a,b) => a.mailed < b.mailed ? 1 : -1);
+    const g = {ready, wait: all.filter(d => !d.result).sort((a,b) => (a.due||'') < (b.due||'') ? -1 : 1), done: all.filter(d => d.result)};
+    const f = dFilter === 'auto' ? (ready.length ? 'ready' : g.wait.length ? 'wait' : 'ready') : dFilter;
+    const od = overdueList();
+    const empty = {ready:'<b>No letters waiting</b>Upload a report and answer the tap questions. Letters show up here ready to print.', wait:'<b>Nothing in the mail</b>Open a letter, print it, and tap "Mark as mailed". The 30-day countdown starts here.', done:'<b>No answers yet</b>When a bureau writes back, open the letter here and tap what happened.'};
+    return `${title('Letters')}
+    ${od.length ? `<div class="alert">${'<b>No answer after 35 days</b><span>Follow-up letters are at the top of "Ready".</span>'}</div>` : ''}
+    <div class="seg" style="margin-bottom:14px">${[['ready','Ready'],['wait','Waiting'],['done','Done']].map(([k,l])=>`<button data-a="dfilter" data-k="${k}" class="${f===k?'on':''}">${l} (${g[k].length})</button>`).join('')}</div>
+    ${f === 'ready' && ready.length > 1 ? `<div class="grid2" style="margin-bottom:12px"><button class="bigbtn" data-a="printReady">${IC.print}Print all (${ready.length})</button><button class="btn2 bigbtn" data-a="pdfReady">${IC.share}Save PDF</button></div>` : ''}
+    ${g[f].length ? (f === 'ready' ? [...ready].sort((a,b) => (b.kind === 'noanswer') - (a.kind === 'noanswer')).map(readyCard).join('') : g[f].map(disputeCard).join('')) : `<div class="card empty">${empty[f]}</div>`}
     <h2>If they don't fix it</h2>
     <div class="card small list">
-      <div class="li"><div class="dot info"></div><div class="grow"><b>Verified, no change:</b> open the item for a follow-up letter asking how they verified it. Add new proof. Don't resend the same letter; repeats get labeled frivolous.</div></div>
-      <div class="li"><div class="dot info"></div><div class="grow"><b>45 days and still wrong:</b> file at consumerfinance.gov/complaint with your letters and receipts. Tap any dispute to have the app write it.</div></div>
-      <div class="li"><div class="dot info"></div><div class="grow"><b>Still stuck:</b> add a statement to your file, complain to your state attorney general, and talk to a consumer lawyer.</div></div>
-    </div>`;
+      <div class="li"><div class="dot info"></div><div class="grow"><b>Verified, no change:</b> open it and send the method-of-verification letter asking how they checked. Add new proof if you have it.</div></div>
+      <div class="li"><div class="dot info"></div><div class="grow"><b>No answer in 35 days:</b> the app makes a follow-up letter and puts a badge on Home.</div></div>
+      <div class="li"><div class="dot info"></div><div class="grow"><b>Still wrong:</b> file a complaint at <a href="${CFPB_URL}" target="_blank" rel="noopener">consumerfinance.gov/complaint</a>. Tap any letter for the complaint text.</div></div>
+    </div>
+    <p class="disclaimer">This app helps you write your own letters. It isn't legal advice.</p>`;
   },
 
   cards(){
@@ -850,7 +1218,7 @@ const VIEWS = {
 
   more(){
     return `${title('Learn')}
-    <div class="grid2"><button class="btn2" data-a="profile">My info & signature</button><button class="btn2" data-a="backup">Backup</button></div>
+    <div class="grid2"><button class="btn2 bigbtn" data-a="profile">My info (settings)</button><button class="btn2 bigbtn" data-a="backup">Backup</button></div>
     <h2>Printing your letters</h2>
     <div class="card learn"><ul>
       <li><b>Print:</b> opens the iPhone print screen. Pick any AirPrint printer. Letters come out on US Letter paper with 1-inch margins.</li>
@@ -858,6 +1226,7 @@ const VIEWS = {
       <li><b>Print all:</b> on any item, print every letter for it at once, each on its own page.</li>
       <li><b>Mailing checklist:</b> an extra sheet before each letter with the address and what goes in the envelope.</li>
       <li><b>Signature:</b> draw it once in My info and it prints on every letter. You still write your full Social Security number by hand.</li>
+      <li><b>Works offline:</b> after the first load, the app opens with no signal. Uploading screenshots (reading text from pictures) needs internet the first time.</li>
     </ul></div>
     <h2>Your rights, in plain words</h2>
     <div class="card learn">
@@ -888,7 +1257,7 @@ const VIEWS = {
     </ul></div>
     <h2>Score goal</h2>
     <div class="card"><label style="margin-top:0">I want to reach</label><input id="goalIn" type="number" inputmode="numeric" value="${S.goal}"><button class="full" style="margin-top:10px" data-a="saveGoal">Save goal</button></div>
-    <p class="small muted">Not legal advice. For a case worth suing over, talk to a consumer attorney.</p>`;
+    <p class="disclaimer">This app helps you write your own letters. It isn't legal advice. For a case worth suing over, talk to a consumer attorney.</p>`;
   }
 };
 
@@ -896,79 +1265,114 @@ function itemRow(it){
   const rec = recommend(it), ls = lettersFor(it);
   const out = S.disputes.filter(d=>d.itemId===it.id && !d.result).length, left = ls.filter(l=>!l.sent).length;
   const pill = itemDone(it) ? `<span class="pill green">${it.status==='removed'?'Removed':it.status==='aged'?'Aged off':'Fixed'}</span>`
-    : left ? `<span class="pill amber">${left} ready</span>` : out ? `<span class="pill info">${out} out</span>` : '<span class="pill">Build past it</span>';
+    : left ? `<span class="pill amber">${left} ready</span>` : out ? `<span class="pill info">${out} out</span>` : !it.mine && it.type !== 'personal' ? '<span class="pill warn">Answer</span>' : '<span class="pill">No letter</span>';
   return `<div class="li tap" data-a="item" data-id="${it.id}"><div class="dot ${itemDone(it)?'green':rec.tone==='bad'?'bad':left?'warn':'info'}"></div><div class="grow"><div class="t">${esc(itemName(it))}</div><div class="small muted">${TYPES[it.type]||'Item'} · ${esc(rec.title)}</div></div>${pill}</div>`;
+}
+function readyCard(l){
+  const it = l.it;
+  return `<div class="card tap" data-a="letter" data-id="${it.id}" data-k="${l.kind}" data-to="${l.to}" ${l.did ? `data-d="${l.did}"` : ''} style="padding:14px"><div class="row" style="align-items:flex-start">${badge(it, l.to)}<div class="grow" style="flex:1;min-width:0">
+    <div class="row between"><b style="font-size:17px">${esc(toName(it, l.to))}</b><span class="pill ${l.kind==='noanswer'?'bad':''}">${l.kind==='noanswer'?'Follow-up':'Draft'}</span></div>
+    <div class="small muted" style="margin:1px 0 2px">${esc(itemName(it))} · ${esc(LETTERS[l.kind])}</div>
+    <div class="why"><b>Why:</b> ${esc(whyLetter(l.kind, it))}</div>
+  </div><div class="chev" style="align-self:center">›</div></div></div>`;
 }
 function disputeCard(d){
   const it = findItem(d.itemId), st = disputeState(d);
   return `<div class="card tap" data-a="dispute" data-id="${d.id}" style="padding:14px"><div class="row" style="align-items:flex-start">${badge(it, d.to)}<div class="grow" style="flex:1;min-width:0">
     <div class="row between"><b style="font-size:17px">${esc(toName(it, d.to))}</b><span class="pill ${st.cls}">${esc(st.label)}</span></div>
-    <div class="small muted" style="margin:1px 0 4px">${esc(itemName(it))}</div>
-    <div class="meta">${IC.cal}Mailed: ${fmtDate(d.mailed)}</div>
-    ${d.cert ? `<div class="meta">${IC.mail}Certified Mail: ${esc(d.cert)}</div>` : ''}
+    <div class="small muted" style="margin:1px 0 4px">${esc(itemName(it))} · ${esc(LETTERS[d.kind])}</div>
+    ${stepper(st.step)}
+    <div class="meta">${IC.cal}Mailed ${fmtDate(d.mailed)}${d.cert ? ' · ' + esc(d.cert) : ''}</div>
+    ${!d.result && d.due ? `<div class="due ${st.cls==='bad'?'bad':''}">Response due by ${fmtDate(d.due)} <span>· ${daysLeftTxt(d)}</span></div>` : ''}
+    ${d.result === 'verified' ? '<div class="why"><b>Next:</b> ask how they verified it, or file a CFPB complaint.</div>' : ''}
   </div><div class="chev" style="align-self:center">›</div></div></div>`;
+}
+const stepper = n => `<div class="steps4">${['Draft','Mailed','Waiting','Result'].map((l,i)=>`<div class="${i<=n?'on':''}"><span></span>${l}</div>`).join('')}</div>`;
+function answerSummary(it){
+  if(it.type === 'inquiry'){
+    const a = v => v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v === 'unsure' ? 'Not sure' : '–';
+    return `Recognize the company: <b>${a(it.inqKnow)}</b> · Applied: <b>${a(it.inqApplied)}</b> · Gave permission: <b>${a(it.inqPerm)}</b>`;
+  }
+  const a = v => v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v === 'unsure' ? 'Not sure' : '–', bits = [];
+  bits.push(`Yours: <b>${a(it.mine)}</b>`);
+  if(it.mine === 'yes') bits.push(`Info correct: <b>${a(it.accurate)}</b>`);
+  if(['collection','medical','chargeoff','repo'].includes(it.type)) bits.push(`Paid off: <b>${a(it.paid)}</b>`);
+  if(it.type === 'late') bits.push(`Current: <b>${a(it.current)}</b>`);
+  if(it.proofHave) bits.push(`Proof: <b>${a(it.proofHave)}</b>`);
+  return bits.join(' · ');
 }
 
 /* ===================== Pages ===================== */
 const PAGES = {
   item(p){
     const it = findItem(p.id); if(!it){ page = null; return VIEWS[tab](); }
-    const rec = recommend(it), ls = lettersFor(it);
+    const rec = recommend(it), ls = lettersFor(it), opt = it.opt || {};
+    const optional = rec.letters.filter(l => l.optional && !opt[optKey(l.kind, l.to)]);
+    const optGroups = {}; optional.forEach(l => (optGroups[l.kind] = optGroups[l.kind] || []).push(l.to));
     const ds = S.disputes.filter(d=>d.itemId===it.id).sort((a,b)=>a.mailed<b.mailed?1:-1);
     const reported = it.dofd ? (it.type === 'inquiry' ? 'Pulled: ' : 'Reported: ') + fmtMonth(it.dofd) : '';
-    return `${backBtn(tab==='home'?'Home':tab==='letters'?'Disputes':'Report', 'back')}
+    const unsent = ls.filter(l => !l.sent);
+    return `${backBtn(tab==='home'?'Home':tab==='letters'?'Letters':'Report', 'back')}
     <div class="ititle">${esc(itemName(it))} – ${esc(TYPES[it.type])}</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px">${itemDone(it) ? '<span class="pill green">Removed / fixed</span>' : '<span class="pill bad">Negative item</span>'}${reported ? `<span class="pill">${reported}</span>` : ''}${it.amount ? `<span class="pill">${money(it.amount)}</span>` : ''}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${itemDone(it) ? '<span class="pill green">Removed / fixed</span>' : '<span class="pill bad">Negative item</span>'}${reported ? `<span class="pill">${reported}</span>` : ''}${it.amount ? `<span class="pill">${money(it.amount)}</span>` : ''}${it.type==='inquiry' ? `<span class="pill">${esc(bureauNames(it.bureaus))}</span>` : ''}</div>
     <div class="rec ${rec.tone}">${IC.shield}<div><h4>${esc(rec.title)}</h4><p>${esc(rec.why)}</p></div></div>
-    ${ls.length ? `<h2>Letters ready (${ls.length})</h2>
-    <div class="card list">${ls.map(l => `<div class="li">${badge(it, l.to)}<div class="grow"><div class="t">${esc(toName(it, l.to))}${l.kind==='mov'?' – follow-up':''}</div><div class="small muted">${esc(LETTERS[l.kind])}${l.sent ? ' · mailed ' + fmtShort(l.sent.mailed) : ''}</div></div><button class="btn-sm ${l.sent?'btn2':'btnO'}" data-a="letter" data-id="${it.id}" data-k="${l.kind}" data-to="${l.to}" ${l.did?`data-d="${l.did}"`:''}>${l.sent?'View':'Open'}</button></div>`).join('')}</div>
-    ${ls.length > 1 ? `<div class="grid2"><button data-a="printAll" data-id="${it.id}">${IC.print}Print all (${ls.length})</button><button class="btn2" data-a="pdfAll" data-id="${it.id}">${IC.share}Save PDF</button></div>
-    <label class="toggle" style="margin:4px 0 0;color:var(--ink);font-weight:500;font-size:14px">Add a mailing checklist page before each letter<input type="checkbox" data-a="toggleCover" ${S.printCover?'checked':''}></label>` : ''}` : ''}
-    ${ls.some(l=>l.kind==='mov') ? `<label>New info for the follow-up letter</label><textarea id="f_newInfo" onchange="saveNewInfo('${it.id}')" placeholder="Proof or facts you didn't send the first time">${esc(it.newInfo)}</textarea>` : ''}
-    ${ds.length ? `<h2>History</h2><div class="card list">${ds.map(d=>{const st=disputeState(d);return `<div class="li tap" data-a="dispute" data-id="${d.id}">${badge(it,d.to)}<div class="grow"><div class="t">${esc(toName(it,d.to))}</div><div class="small muted">Mailed ${fmtDate(d.mailed)}</div></div><span class="pill ${st.cls}">${esc(st.label)}</span></div>`}).join('')}</div>` : ''}
+    ${rec.note ? `<div class="card small" style="margin-top:8px">${esc(rec.note)}${/IdentityTheft/.test(rec.note) ? ` <a href="${IDTHEFT_URL}" target="_blank" rel="noopener">Open IdentityTheft.gov</a>` : ''}</div>` : ''}
+    <div class="small muted" style="margin:10px 2px">${answerSummary(it)}</div>
+    <button class="full btn2 bigbtn" data-a="${it.type==='inquiry'?'inqItem':'editItem'}" data-id="${it.id}">Change answers</button>
+    ${ls.length ? `<h2>Letters (${ls.length})</h2>
+    <div class="card list">${ls.map(l => `<div class="li tap" data-a="letter" data-id="${it.id}" data-k="${l.kind}" data-to="${l.to}" ${l.did?`data-d="${l.did}"`:''}>${badge(it, l.to)}<div class="grow"><div class="t">${esc(toName(it, l.to))}</div><div class="small muted">${esc(LETTERS[l.kind])}${l.sent ? ' · mailed ' + fmtShort(l.sent.mailed) : ''}</div><div class="why">${esc(whyLetter(l.kind, it))}</div></div><span class="pill ${l.sent?'info':'amber'}">${l.sent?'Mailed':'Ready'}</span></div>`).join('')}</div>
+    ${unsent.length > 1 ? `<div class="grid2"><button class="bigbtn" data-a="printAll" data-id="${it.id}">${IC.print}Print all (${unsent.length})</button><button class="btn2 bigbtn" data-a="pdfAll" data-id="${it.id}">${IC.share}Save PDF</button></div>
+    <button class="full btnO bigbtn" style="margin-top:8px" data-a="mailedAll" data-id="${it.id}">${IC.check}Mark all ${unsent.length} as mailed</button>` : ''}` : ''}
+    ${Object.keys(optGroups).length ? `<h2>Optional letters</h2><div class="card list">${Object.entries(optGroups).map(([kind, tos]) => `<div class="li"><div class="grow"><div class="t">${esc(LETTERS[kind])}${tos.length > 1 ? ` (${tos.length})` : ''}</div><div class="why">${esc(whyLetter(kind, it))}</div></div><button class="btn-sm btnO" data-a="optAdd" data-id="${it.id}" data-k="${kind}">Add</button></div>`).join('')}</div>` : ''}
+    ${ls.some(l=>l.kind==='mov') ? `<label>New info for the follow-up letter (optional)</label><textarea id="f_newInfo" onchange="saveNewInfo('${it.id}')" placeholder="Proof or facts you didn't send the first time">${esc(it.newInfo)}</textarea>` : ''}
+    <button class="full btn2" style="margin-top:12px" data-a="pickLetter" data-id="${it.id}">Choose a different letter</button>
+    ${ds.length ? `<h2>Tracker</h2><div class="card list">${ds.map(d=>{const st=disputeState(d);return `<div class="li tap" data-a="dispute" data-id="${d.id}">${badge(it,d.to)}<div class="grow"><div class="t">${esc(toName(it,d.to))}</div><div class="small muted">Mailed ${fmtDate(d.mailed)}${!d.result && d.due ? ' · due ' + fmtDate(d.due) : ''}</div></div><span class="pill ${st.cls}">${esc(st.label)}</span></div>`}).join('')}</div>` : ''}
     <h2>Status</h2>
     <div class="grid2">
-      <button class="btn2 btn-sm" data-a="itemStatus" data-id="${it.id}" data-v="removed">Removed ✓</button>
-      <button class="btn2 btn-sm" data-a="itemStatus" data-id="${it.id}" data-v="fixed">Fixed ✓</button>
-      <button class="btn2 btn-sm" data-a="itemStatus" data-id="${it.id}" data-v="aged">Aged off ✓</button>
-      <button class="btn2 btn-sm" data-a="itemStatus" data-id="${it.id}" data-v="">Still open</button>
+      <button class="btn2" data-a="itemStatus" data-id="${it.id}" data-v="removed">Removed ✓</button>
+      <button class="btn2" data-a="itemStatus" data-id="${it.id}" data-v="fixed">Fixed ✓</button>
+      <button class="btn2" data-a="itemStatus" data-id="${it.id}" data-v="aged">Aged off ✓</button>
+      <button class="btn2" data-a="itemStatus" data-id="${it.id}" data-v="">Still open</button>
     </div>
-    <button class="full btn2" style="margin-top:12px" data-a="editItem" data-id="${it.id}">Edit answers</button>`;
+    ${it.type !== 'inquiry' ? `<button class="full btn2" style="margin-top:12px" data-a="editItem" data-id="${it.id}">Edit details</button>` : ''}`;
   },
   letter(p){
     const it = findItem(p.id); if(!it){ page = null; return VIEWS[tab](); }
     const d = p.did ? findDispute(p.did) : null;
     const L = buildLetter(it, p.kind, p.to, d);
-    const sent = S.disputes.find(x => x.itemId===it.id && x.kind===p.kind && x.to===p.to && (p.kind!=='mov' || !d || x.mailed >= d.mailed));
+    const sent = S.disputes.find(x => x.itemId===it.id && x.kind===p.kind && x.to===p.to && (!['mov','noanswer'].includes(p.kind) || !d || x.mailed >= d.mailed));
     const missing = [];
-    if(!S.profile.name || !S.profile.addr1) missing.push('your name and address');
+    if(!profileReady()) missing.push('your info (name and address)');
     if(!BUREAUS[p.to] && !(p.to==='collector' ? it.collectorAddr : it.creditorAddr)) missing.push(`the mailing address for ${toName(it,p.to)}`);
-    if(['bureau611','creditor623'].includes(p.kind) && !it.whatWrong) missing.push('what exactly is wrong');
-    return `<div class="row between">${backBtn(TYPES[it.type] === 'Late payment' ? 'Item' : 'Item', 'backItem', `data-id="${it.id}"`)}<button class="icon-btn" data-a="pdfOne" aria-label="Share PDF" style="color:var(--g)">${IC.share}</button></div>
-    <div class="ititle" style="margin-bottom:2px">${p.kind==='goodwill'?'Goodwill Letter':p.kind==='payfordelete'?'Pay-for-Delete Offer':p.kind==='validation809'?'Validation Request':'Dispute Letter'}</div>
-    <div class="muted" style="margin-bottom:12px">${esc(toName(it,p.to))} – ${esc(itemName(it))}</div>
-    ${missing.length ? `<div class="rec warn" style="margin-top:0">${IC.shield}<div><h4>Fill in before printing</h4><p>Missing ${missing.join(', ')}. Brackets in the letter show where. <a href="#" data-a="${missing[0].startsWith('your')?'profile':'editItem'}" data-id="${it.id}" style="color:inherit;font-weight:700">Fix it</a></p></div></div>` : ''}
-    <div class="paperwrap"><div class="paper">${letterHTML(L)}</div></div>
-    <div class="grid3" style="margin-top:12px;grid-template-columns:1fr 1fr 1.25fr">
-      <button class="btnO" data-a="printOne">${IC.print}Print</button>
+    if(p.kind === 'goodwill' && !(it.story||'').trim()) missing.push('what happened (tap your reasons)');
+    const conflicts = conflictsFor(it, p.kind);
+    const sibs = lettersFor(it).filter(l => !l.sent || (l.kind === p.kind && l.to === p.to));
+    const idx = sibs.findIndex(l => l.kind === p.kind && l.to === p.to), nxt = idx >= 0 ? sibs[idx + 1] : null;
+    const ck = S.checks[letterKey(p)] || {};
+    const list = mailChecklist(L);
+    return `<div class="row between">${backBtn('Item', 'backItem', `data-id="${it.id}"`)}${sibs.length > 1 && idx >= 0 ? `<span class="small muted">Letter ${idx+1} of ${sibs.length}</span>` : ''}</div>
+    <div class="ititle" style="margin-bottom:2px">${esc(LETTER_TITLE[p.kind] || 'Letter')}</div>
+    <div class="muted" style="margin-bottom:6px">To ${esc(toName(it,p.to))} · ${esc(itemName(it))}</div>
+    <div class="whybox"><b>Why this letter:</b> ${esc(whyLetter(p.kind, it))}</div>
+    ${conflicts.length ? `<div class="rec bad" style="margin-top:8px">${IC.shield}<div><h4>This letter doesn't match your answers</h4><p>${esc(conflicts.join(' '))} Don't mail it. <a href="#" data-a="${it.type==='inquiry'?'inqItem':'editItem'}" data-id="${it.id}" style="color:inherit;font-weight:700">Check your answers</a></p></div></div>` : ''}
+    ${missing.length ? `<div class="rec warn" style="margin-top:8px">${IC.shield}<div><h4>Fill in before printing</h4><p>Missing ${missing.join(', ')}. Brackets in the letter show where. <a href="#" data-a="${missing[0].startsWith('your')?'profile':'editItem'}" data-id="${it.id}" style="color:inherit;font-weight:700">Fix it</a></p></div></div>` : ''}
+    <div class="paperwrap" style="margin-top:10px"><div class="paper">${letterHTML(L)}</div></div>
+    <div class="grid3 actions">
       <button class="btnO" data-a="copy">${IC.copy}Copy</button>
-      ${sent ? `<button class="btn2" data-a="dispute" data-id="${sent.id}">${IC.check}Mailed</button>` : `<button data-a="mailed">${IC.check}I mailed it</button>`}
+      <button class="btnO" data-a="printOne">${IC.print}Print</button>
+      <button class="btnO" data-a="pdfOne">${IC.share}Share/PDF</button>
     </div>
-    <button class="full btn2" style="margin-top:8px" data-a="pdfOne">${IC.share}Save PDF / send to print shop</button>
+    ${sent ? `<button class="full btn2 bigbtn" style="margin-top:8px" data-a="dispute" data-id="${sent.id}">${IC.check}Mailed ${fmtShort(sent.mailed)} · due ${fmtShort(sent.due)}</button>`
+      : `<button class="full bigbtn" style="margin-top:8px" data-a="mailed" ${conflicts.length ? 'disabled' : ''}>${IC.check}Mark as mailed</button>`}
+    ${nxt ? `<button class="full btn2 bigbtn" style="margin-top:8px" data-a="letter" data-id="${it.id}" data-k="${nxt.kind}" data-to="${nxt.to}" ${nxt.did?`data-d="${nxt.did}"`:''}>Next letter: ${esc(toName(it, nxt.to))} ›</button>` : ''}
     <label class="toggle" style="margin:6px 0 0;color:var(--ink);font-weight:500;font-size:14px">Print a mailing checklist page with it<input type="checkbox" data-a="toggleCover" ${S.printCover?'checked':''}></label>
-    <div class="card small" style="margin-top:8px">
+    <div class="card checklist" style="margin-top:8px">
       <b>Before you mail it</b>
-      <ul style="padding-left:18px;margin:6px 0 0">
-        <li>${S.profile.sig ? 'Your saved signature prints on the letter.' : 'Sign it in ink, or draw your signature once in My info.'}</li>
-        ${needsSSN(p.kind) ? '<li>Write your full Social Security number on the line by hand.</li>' : ''}
-        <li>Send copies, never originals. Keep a full copy for yourself.</li>
-        <li>USPS Certified Mail with return receipt. Save the receipt.</li>
-        ${p.kind==='payfordelete'?'<li>Don\'t pay until you have their signed agreement.</li>':''}
-        ${p.kind==='block605B'?'<li>Get your report at IdentityTheft.gov first and include it.</li>':''}
-      </ul>
+      ${list.map(([k, t]) => `<label><input type="checkbox" data-a="check" data-k="${esc(letterKey(p))}" data-c="${k}" ${ck[k]?'checked':''}><span>${esc(t)}</span></label>`).join('')}
     </div>`;
   }
 };
+const letterKey = p => [p.id, p.kind, p.to, p.did || ''].join(':');
 function saveNewInfo(id){ const it = findItem(id); if(it){ it.newInfo = (document.getElementById('f_newInfo')||{}).value || ''; save(); } }
 
 /* ===================== Sheets ===================== */
@@ -991,58 +1395,114 @@ const val = id => { const el = document.getElementById(id); return el ? el.value
 const seg = (id, cur, opts, cls='segw') => `<div class="seg ${cls}" data-seg="${id}">${opts.map(([v,l])=>`<button type="button" data-a="seg" data-v="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div><input type="hidden" id="${id}" value="${esc(cur||'')}">`;
 const YN = [['yes','Yes'],['no','No']], YNU = [['yes','Yes'],['no','No'],['unsure','Not sure']];
 
+const ans = (id, cur, opts, cls='') => `<div class="ans ${cls}" data-seg="${id}">${opts.map(([v,l])=>`<button type="button" data-a="seg" data-v="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div><input type="hidden" id="${id}" value="${esc(cur||'')}">`;
+const chips = (id, cur, opts) => `<div class="chips" data-chips="${id}">${opts.map(([v,l])=>`<button type="button" data-a="chip" data-v="${v}" class="${csv(cur).includes(v)?'on':''}">${l}</button>`).join('')}</div><input type="hidden" id="${id}" value="${esc(cur||'')}">`;
+const COLL_T = ['collection','medical'], PAYABLE_T = ['collection','medical','chargeoff','repo'];
+const COND = {
+  acct: f => !['inquiry','personal'].includes(f.type),
+  fraud: f => COND.acct(f) && f.mine === 'no',
+  accurate: f => COND.acct(f) && f.mine === 'yes',
+  wrong: f => COND.accurate(f) && f.accurate === 'no',
+  paid: f => PAYABLE_T.includes(f.type) && !!f.mine && f.mine !== 'no',
+  current: f => f.type === 'late' && f.mine === 'yes',
+  months: f => COND.current(f) && f.current === 'yes',
+  notice: f => COLL_T.includes(f.type) && !!f.mine,
+  proof: f => COND.acct(f) && (f.mine === 'no' || f.accurate === 'no'),
+  proofPicks: f => COND.proof(f) && f.proofHave === 'yes',
+  goodwill: f => COND.accurate(f) && f.accurate === 'yes' && (f.type === 'late' || f.paid === 'yes' || f.type === 'other'),
+  gwOther: f => COND.goodwill(f) && csv(f.gwReasons).includes('other'),
+  offer: f => PAYABLE_T.includes(f.type) && f.mine === 'yes' && f.accurate === 'yes' && f.paid === 'no',
+  personal: f => f.type === 'personal',
+  inquiry: f => f.type === 'inquiry'
+};
+function formWarnings(f){
+  const w = [];
+  if(COND.goodwill(f)) w.push(...storyWarnings(f, f.story));
+  if(COND.wrong(f) && csv(f.wrongWhat).includes('paid') && f.paid === 'no') w.push('You picked "Shows unpaid, but I paid" but said it isn\'t paid off.');
+  return w;
+}
 function itemForm(it){
   it = it || {id:'', type:'late', bureaus:{eq:true,ex:true,tu:true}};
-  const show = types => `data-show="${types}"`;
+  const show = types => `data-show="${types}"`, when = k => `data-cond="${k}"`;
   const ACCT = 'late,collection,medical,chargeoff,repo,other';
+  const sumLine = [TYPES[it.type], it.amount ? money(it.amount) : '', it.dofd ? fmtMonth(it.dofd) : ''].filter(Boolean).join(' · ');
   return `
+  ${it.creditor ? `<div class="card" style="box-shadow:none;margin-bottom:4px"><div style="font-size:19px;font-weight:800">${esc(it.creditor)}${it.last4 ? ' <span class="muted small">••' + esc(it.last4) + '</span>' : ''}</div><div class="small muted">${esc(sumLine)}</div></div>` : ''}
+  <details id="f_details" ${it.creditor ? '' : 'open'} style="border:0;padding:4px 0"><summary class="small" style="color:var(--g)">${it.creditor ? 'Edit details from the report' : 'Item details'}</summary>
   <label>What kind of item?</label>
   <select id="f_type" onchange="itemFormToggle()">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}" ${it.type===k?'selected':''}>${l}</option>`).join('')}</select>
   <label id="lbl_creditor">Company name</label><input id="f_creditor" value="${esc(it.creditor)}" placeholder="e.g. Capital One">
-  <div ${show(ACCT+',inquiry')}><div class="grid2"><div><label>Account # (last 4)</label><input id="f_last4" maxlength="12" value="${esc(it.last4)}"></div><div><label>Amount</label><input id="f_amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="$"></div></div>
+  <div ${show(ACCT+',inquiry')}><div class="grid2"><div><label>Account # (last 4 only)</label><input id="f_last4" inputmode="numeric" maxlength="7" value="${esc(it.last4)}"></div><div><label>Amount</label><input id="f_amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="$"></div></div>
   <label id="lbl_dofd">Date of first late payment</label><input id="f_dofd" type="date" value="${esc(it.dofd)}"></div>
   <div ${show('collection,medical')}><label>Collection agency (who's collecting now)</label><input id="f_collector" value="${esc(it.collector)}" placeholder="e.g. Midland Credit"><label>Collector's mailing address</label><textarea id="f_collectorAddr" placeholder="From its letter or your report">${esc(it.collectorAddr)}</textarea></div>
   <div ${show(ACCT+',inquiry')}><label id="lbl_credAddr">Company's dispute address</label><textarea id="f_creditorAddr" placeholder="Printed on your report next to the account">${esc(it.creditorAddr)}</textarea></div>
   <label id="lbl_reported">How the report shows it</label><input id="f_reportedAs" value="${esc(it.reportedAs)}" placeholder="e.g. 30 days late, March 2024">
   <label>Which bureaus show it?</label>
   <div class="chk">${['eq','ex','tu'].map(b=>`<label><input type="checkbox" id="f_b_${b}" ${it.bureaus&&it.bureaus[b]?'checked':''}> ${BUREAUS[b].name}</label>`).join('')}</div>
-  <h3 style="margin-top:20px">A few questions</h3>
-  <div class="q" ${show('inquiry')}><p>Did you apply for credit with this company?</p>${seg('f_applied', it.applied, YN)}</div>
-  <div class="q" ${show(ACCT)}><p>Is this account yours?</p>${seg('f_mine', it.mine, YNU)}</div>
-  <div class="q" ${show(ACCT+',inquiry')}><p>Did someone use your identity without permission?</p>${seg('f_fraud', it.fraud, YN)}</div>
-  <div class="q" ${show(ACCT)}><p>Is everything about it correct: dates, amount, status?</p>${seg('f_accurate', it.accurate, YNU)}</div>
-  <div class="q" ${show('late')}><p>Was it a one-time slip, and is the account current now?</p>${seg('f_oneOff', it.oneOff, YN)}</div>
-  <div class="q" ${show('collection,medical')}><p>Did the collector's first letter arrive in the last 30 days?</p>${seg('f_recentNotice', it.recentNotice, YN)}<label>Date on that letter</label><input id="f_noticeDate" type="date" value="${esc(it.noticeDate)}"></div>
-  <div class="q" ${show('collection,medical,chargeoff,repo')}><p>Is it paid off?</p>${seg('f_paid', it.paid, YN)}</div>
-  <label id="lbl_wrong">What exactly is wrong?</label><textarea id="f_whatWrong" placeholder="e.g. I paid on March 2, before the March 5 due date. My bank statement shows it.">${esc(it.whatWrong)}</textarea>
-  <label>Your proof (one per line)</label><textarea id="f_proof" placeholder="e.g. Bank statement for March 2024 showing the payment">${esc(it.proof)}</textarea>
-  <div ${show('late,chargeoff,repo')}><label>For a goodwill letter: what happened? (honest, 1-2 sentences)</label><textarea id="f_story" placeholder="e.g. My autopay failed when I switched banks, and I paid as soon as I noticed.">${esc(it.story)}</textarea></div>
-  <div ${show('collection,medical,chargeoff,repo')}><label>Pay-for-delete offer amount (optional)</label><input id="f_offer" inputmode="decimal" value="${esc(it.offer)}" placeholder="$"></div>
-  <label>Notes</label><textarea id="f_notes">${esc(it.notes)}</textarea>
-  <button class="full" style="margin-top:16px" data-a="saveItem" data-id="${it.id||''}">Save item</button>
+  <label>Notes (optional)</label><textarea id="f_notes">${esc(it.notes)}</textarea>
+  </details>
+  <div ${when('inquiry')} class="rec info">${IC.shield}<div><h4>3 quick questions next</h4><p>Save, then tap Yes / No / Not sure and the app picks the letters.</p></div></div>
+  <div ${when('personal')}><label>What it should say</label><input id="f_whatWrongP" value="${esc(it.type==='personal' ? it.whatWrong : '')}" placeholder="The correct name or address"></div>
+  <div ${when('acct')}>
+    <h3 style="margin-top:14px;font-size:17px">Start a dispute? Tap your answers</h3>
+    <div class="qa"><p>Is this account yours?</p>${ans('f_mine', it.mine, YNU)}</div>
+    <div class="qa" ${when('fraud')}><p>Do you think someone used your identity?</p>${ans('f_fraud', it.fraud, YN, 'two')}</div>
+    <div class="qa" ${when('accurate')}><p>Is the info accurate? (balance, dates, late marks, status)</p>${ans('f_accurate', it.accurate, YNU)}</div>
+    <div class="qa" ${when('wrong')}><p>What's wrong? Tap all that apply</p>${chips('f_wrongWhat', it.wrongWhat, WRONG_OPTS)}<input id="f_whatWrong" style="margin-top:8px" maxlength="140" value="${esc(it.type==='personal' ? '' : it.whatWrong)}" placeholder="Add a short detail (optional)"></div>
+    <div class="qa" ${when('paid')}><p>Is it paid off?</p>${ans('f_paid', it.paid, YN, 'two')}</div>
+    <div class="qa" ${when('current')}><p>Is the account current now?</p>${ans('f_current', it.current, YN, 'two')}</div>
+    <div class="qa" ${when('months')}><p>How long have you paid on time since?</p>${ans('f_months', it.months, [['3','3 months'],['6','6 months'],['12','12+ months']])}</div>
+    <div class="qa" ${when('notice')}><p>Did the collector first contact you in the last 30 days?</p>${ans('f_recentNotice', it.recentNotice, YN, 'two')}</div>
+    <div class="qa" ${when('proof')}><p>Do you have proof?</p>${ans('f_proofHave', it.proofHave, YN, 'two')}
+      <div ${when('proofPicks')} style="margin-top:10px">${chips('f_proofPicks', it.proofPicks, PROOF_OPTS)}<textarea id="f_proof" style="margin-top:8px;min-height:60px" placeholder="Other proof (optional, one per line)">${esc(it.proof)}</textarea></div></div>
+    <div class="qa" ${when('goodwill')}><p>What happened? Tap all that are true</p>${chips('f_gwReasons', it.gwReasons, GW_OPTS)}
+      <input id="f_gwOther" ${when('gwOther')} style="margin-top:8px" maxlength="80" value="${esc(it.gwOther)}" placeholder="Short reason, e.g. my car broke down" oninput="gwRegen()">
+      <p style="margin:14px 0 6px">Your letter will say: <span class="muted small" style="font-weight:500">(you can edit it)</span></p>
+      <textarea id="f_story" oninput="gwEdited()" placeholder="Tap your reasons above">${esc(it.story)}</textarea><input type="hidden" id="f_storyAuto" value="${esc(it.storyAuto ?? '1')}">
+      <button type="button" class="btn-sm btn2" style="margin-top:6px" data-a="gwRewrite">Rewrite from my picks</button>
+      <div class="tiny muted" style="margin-top:6px">Only what you pick goes in. Goodwill letters only work if they're true.</div></div>
+    <div class="qa" ${when('offer')}><p>Pay-for-delete offer amount (optional)</p><input id="f_offer" inputmode="decimal" value="${esc(it.offer)}" placeholder="$ leave blank to fill in by hand"></div>
+  </div>
+  <div id="f_warn"></div>
+  <button class="full bigbtn" style="margin-top:16px" data-a="saveItem" data-id="${it.id||''}">Save item</button>
   ${it.id ? `<button class="full btn-bad" style="margin-top:8px" data-a="delItem" data-id="${it.id}">Delete item</button>` : ''}`;
 }
 function itemFormToggle(){
-  const t = val('f_type');
+  const t = val('f_type'), f = formSnapshot();
   document.querySelectorAll('#sheet [data-show]').forEach(el => el.style.display = el.dataset.show.split(',').includes(t) ? '' : 'none');
+  document.querySelectorAll('#sheet [data-cond]').forEach(el => el.style.display = COND[el.dataset.cond](f) ? '' : 'none');
   const set = (id, txt) => { const el = document.getElementById(id); if(el) el.textContent = txt; };
-  set('lbl_creditor', t==='personal' ? 'What\'s wrong (name, address, employer)' : t==='collection'||t==='medical' ? 'Original creditor' : t==='inquiry' ? 'Company that pulled your credit' : 'Company name');
+  set('lbl_creditor', t==='personal' ? 'What\'s wrong (name, address, employer)' : COLL_T.includes(t) ? 'Original creditor' : t==='inquiry' ? 'Company that pulled your credit' : 'Company name');
   set('lbl_dofd', t==='inquiry' ? 'Inquiry date' : t==='late' ? 'Month of the late payment' : 'Date of first missed payment (from report)');
-  set('lbl_wrong', t==='personal' ? 'What it should say' : 'What exactly is wrong?');
   set('lbl_reported', t==='personal' ? 'Exactly as it appears on the report' : 'How the report shows it');
   set('lbl_credAddr', t==='inquiry' ? 'That company\'s address' : 'Company\'s dispute address');
+  showWarn(f);
 }
+function showWarn(f){
+  const box = document.getElementById('f_warn'); if(!box) return;
+  const w = formWarnings(f || formSnapshot());
+  box.innerHTML = w.length ? `<div class="rec bad" style="margin-top:10px">${IC.shield}<div><h4>That doesn't match your answers</h4><p>${w.map(esc).join(' ')}</p></div></div>` : '';
+}
+function gwRegen(force){
+  const box = document.getElementById('f_story'), auto = document.getElementById('f_storyAuto'); if(!box || !auto) return;
+  if(force) auto.value = '1';
+  if(auto.value !== '0') box.value = gwSentence(formSnapshot());
+  showWarn(); saveDraft();
+}
+function gwEdited(){ const auto = document.getElementById('f_storyAuto'); if(auto) auto.value = '0'; showWarn(); }
 /* Item drafts: whatever is typed in the item form is saved on this phone as you go */
-const ITEM_FIELDS = ['type','creditor','last4','amount','dofd','collector','collectorAddr','creditorAddr','reportedAs','applied','mine','fraud','accurate','oneOff','recentNotice','noticeDate','paid','whatWrong','proof','story','offer','notes'];
+const ITEM_FIELDS = ['type','creditor','last4','amount','dofd','collector','collectorAddr','creditorAddr','reportedAs','mine','fraud','accurate','wrongWhat','whatWrong','paid','current','months','recentNotice','noticeDate','proofHave','proofPicks','proof','gwReasons','gwOther','story','storyAuto','offer','notes'];
 function formSnapshot(){
   const o = {};
   ITEM_FIELDS.forEach(k => { const el = document.getElementById('f_'+k); if(el) o[k] = el.value; });
+  if(o.type === 'personal'){ const p = document.getElementById('f_whatWrongP'); if(p) o.whatWrong = p.value; }
   o.bureaus = {}; ['eq','ex','tu'].forEach(b => { const el = document.getElementById('f_b_'+b); o.bureaus[b] = !!(el && el.checked); });
   return o;
 }
 function saveDraft(){
   if(!draftKey || !document.getElementById('f_type')) return;
   S.drafts[draftKey] = Object.assign(formSnapshot(), {_at: Date.now()});
+  if(S.drafts[draftKey].last4) S.drafts[draftKey].last4 = cleanLast4(S.drafts[draftKey].last4);
   save();
 }
 function dropDraft(key){ if(key && S.drafts[key]){ delete S.drafts[key]; save(); } }
@@ -1052,45 +1512,127 @@ function openItemForm(title, base, key){
   openSheet(title, (d ? `<div class="rec info" style="margin-bottom:6px">${IC.shield}<div><h4>Picked up where you left off</h4><p>Your unsaved answers were kept on this phone. <a href="#" data-a="discardDraft" data-k="${esc(key)}">Start over</a></p></div></div>` : '') + itemForm(it));
   draftKey = key; itemFormToggle();
 }
-function mailedSheet(){
-  openSheet('Record the mailing', `
-    <label>Date mailed</label><input id="m_date" type="date" value="${today()}">
-    <label>Certified mail number</label><input id="m_cert" inputmode="numeric" placeholder="From your USPS receipt">
-    <p class="small muted">The app counts 30 days from when it arrives (mailed + 5 days) and reminds you on Home.</p>
-    <button class="full" data-a="saveMailed">Save</button>`);
+
+/* ===== Hard inquiry walkthrough: 3 tap questions per inquiry ===== */
+let inqQ = null;
+function ensureInqItem(e){
+  const have = e.itemId && findItem(e.itemId); if(have) return have;
+  const it = {id:uid(), created:today(), status:'', type:'inquiry', creditor:e.company, dofd:e.date, creditorAddr:e.addr || '',
+    reportedAs:`Hard inquiry on ${fmtDate(e.date) || 'unknown date'}`, bureaus:{eq:!!e.bureaus.eq, ex:!!e.bureaus.ex, tu:!!e.bureaus.tu}};
+  S.items.unshift(it);
+  e.hits.forEach(h => { const r = findReport(h.r); if(r && r.hits[h.i]) r.hits[h.i].itemId = it.id; });
+  e.itemId = it.id; save(); return it;
 }
+function startInq(keys, ret){ inqQ = {keys, i:0, ret: ret || null}; inqSheet(); }
+function inqResult(it, v){
+  if(!it || !it.id) return '';
+  const opt = it.opt || {}, has = k => ALL3.some(b => opt[optKey(k, b)]) || opt[optKey(k, 'creditor')];
+  if(v === 'notmine') return `<div class="rec">${IC.shield}<div><h4>Not yours: 3 dispute letters are ready</h4><p>One each to Equifax, Experian and TransUnion. Each says you didn't authorize it, no permissible purpose existed (FCRA §604), and asks for an investigation within 30 days, deletion if it can't be verified, written results and an updated report (FCRA §611).</p></div></div>
+    <button class="full bigbtn" style="margin-top:8px" data-a="letter" data-id="${it.id}" data-k="inquiry604" data-to="eq">See my 3 letters</button>
+    <button class="full btn2 bigbtn" style="margin-top:8px" data-a="inqOpt" data-id="${it.id}" data-k="inquiryCo">${has('inquiryCo') ? '✓ Added: ' : '+ Add '}4th letter to ${esc(it.creditor)} asking for proof I allowed it</button>
+    <div class="card small" style="margin:10px 0 0;box-shadow:none">If you think this is identity theft, file at <a href="${IDTHEFT_URL}" target="_blank" rel="noopener">IdentityTheft.gov</a> first. Then the app can make a §605B block letter.
+      <button class="full btn2" style="margin-top:8px" data-a="inqOpt" data-id="${it.id}" data-k="block605B">${has('block605B') ? '✓ Added: ' : '+ Add '}§605B identity theft block letters (3)</button></div>`;
+  if(v === 'mine'){
+    const d = it.dofd;
+    return `<div class="rec info">${IC.shield}<div><h4>This one is accurate</h4><p>This one is accurate, so it can't be legally disputed. It stops affecting most scores after 12 months and drops off after 2 years.</p></div></div>
+    ${d ? `<div class="grid2" style="margin-top:8px"><div class="card datebox"><span>Stops counting</span><b>${fmtDate(addYears(d,1))}</b></div><div class="card datebox"><span>Drops off</span><b>${fmtDate(addYears(d,2))}</b></div></div>` : '<p class="small muted">Add the inquiry date to see the exact dates.</p>'}
+    <button class="full btn2 bigbtn" data-a="inqOpt" data-id="${it.id}" data-k="inquiryAsk">${has('inquiryAsk') ? '✓ Added: ' : '+ Optional: '}polite removal request to ${esc(it.creditor)} <span class="pill warn" style="margin-left:4px">long shot</span></button>`;
+  }
+  if(v === 'unsure') return `<div class="rec warn">${IC.shield}<div><h4>Check first, then come back</h4><p>Search your email and texts for "${esc(it.creditor)}"${it.dofd ? ' around ' + fmtDate(it.dofd) : ''}. Car dealers, phone carriers and apartment offices often check credit under a lender's name.</p></div></div>
+    <button class="full btn2 bigbtn" style="margin-top:8px" data-a="inqLater" data-id="${it.id}">Come back later</button>`;
+  if(it.inqKnow === 'no' && !it.inqApplied) return '<p class="small muted" style="margin-top:8px">Not recognizing the name doesn\'t prove it\'s not yours. Answer the next two.</p>';
+  return '';
+}
+function inqSheet(keepScroll){
+  if(!inqQ) return;
+  const all = allInquiries(), e = all.find(x => x.key === inqQ.keys[inqQ.i]);
+  if(!e){ closeSheet(); return; }
+  const it = (e.itemId && findItem(e.itemId)) || {};
+  const v = it.id ? inqVerdict(it) : '', n = inqQ.keys.length;
+  const sc = $('#sheet').scrollTop;
+  const q = (field, text) => `<div class="qa"><p>${text}</p><div class="ans">${YNU.map(([k,l]) => `<button type="button" data-a="inqAns" data-f="${field}" data-v="${k}" data-k="${esc(e.key)}" class="${it[field]===k?'on':''}">${l}</button>`).join('')}</div></div>`;
+  const conflict = it.inqKnow === 'no' && it.inqApplied === 'yes' ? '<p class="small muted" style="margin:6px 2px 0">You applied but don\'t know the name? Dealers and stores often send applications to a bank with a different name. That still counts as yours.</p>' : '';
+  openSheet(n > 1 ? `Inquiry ${inqQ.i + 1} of ${n}` : 'Hard inquiry', `
+    ${n > 1 ? `<div class="bar" style="margin:0 0 10px"><i style="width:${Math.round((inqQ.i + 1) / n * 100)}%"></i></div>` : ''}
+    <div class="card" style="box-shadow:none;margin-bottom:6px"><div style="font-size:21px;font-weight:800;letter-spacing:-.3px">${esc(e.company)}</div><div class="muted">Pulled ${e.date ? fmtDate(e.date) : '(date unknown)'} · ${esc(bureauNames(e.bureaus))}</div></div>
+    ${q('inqKnow', 'Do you recognize this company?')}
+    ${q('inqApplied', `Did you apply for credit, a car, a phone, an apartment or a card with them around ${e.date ? fmtDate(e.date) : 'this date'}?`)}
+    ${q('inqPerm', 'Did you give permission to check your credit?')}
+    ${conflict}
+    <div id="inqRes">${inqResult(it, v)}</div>
+    <div class="grid2" style="margin-top:14px">${inqQ.i > 0 ? '<button class="btn2 bigbtn" data-a="inqPrev">‹ Back</button>' : '<button class="btn2 bigbtn" data-a="inqDone">Close</button>'}<button class="bigbtn ${v && v !== 'unsure' ? '' : 'btn2'}" data-a="inqNext">${inqQ.i + 1 < n ? (v ? 'Next inquiry ›' : 'Skip ›') : 'Done'}</button></div>`);
+  if(inqQ.ret) sheetReturn = inqQ.ret;
+  if(keepScroll) $('#sheet').scrollTop = sc;
+}
+function inqFinish(){
+  const ret = inqQ && inqQ.ret; inqQ = null;
+  render();
+  const ready = readyLetters().length;
+  if(ret) ret(); else closeSheet();
+  toast(ready ? `${ready} letter${ready > 1 ? 's' : ''} ready in Letters` : 'Saved');
+}
+function pickLetterSheet(id){
+  const it = findItem(id); if(!it) return;
+  openSheet('Choose a letter', `<p class="small muted">The app already picked the best letters from your answers. You can add another kind here; it won't let you send one that goes against your answers.</p>
+    <div class="list">${pickableKinds(it).map(k => `<div class="li tap" data-a="pickKind" data-id="${it.id}" data-k="${k}"><div class="grow"><div class="t">${esc(LETTERS[k])}</div><div class="why">${esc(whyLetter(k, it))}</div></div><div class="chev">›</div></div>`).join('')}</div>`);
+}
+function mailedSheet(targets){
+  mailTargets = targets;
+  const n = targets.length, y = addDays(today(), -1), y2 = addDays(today(), -2);
+  openSheet(n > 1 ? `Mark ${n} letters as mailed` : 'Mark as mailed', `
+    <label style="margin-top:0">Date sent</label>
+    <div class="ans" data-seg="m_date">${[[today(),'Today'],[y,'Yesterday'],[y2,fmtShort(y2)]].map(([v,l],i)=>`<button type="button" data-a="seg" data-v="${v}" class="${i===0?'on':''}">${l}</button>`).join('')}</div>
+    <input type="date" id="m_date" value="${today()}" style="margin-top:8px" onchange="document.querySelectorAll('[data-seg=m_date] button').forEach(b=>b.classList.toggle('on', b.dataset.v===this.value))">
+    <label>Tracking number (optional)</label><input id="m_cert" inputmode="numeric" placeholder="From your USPS certified mail receipt">
+    ${n > 1 ? '<p class="small muted">Same date and tracking for all. You can change one later.</p>' : ''}
+    <p class="small muted">Bureaus have 30 days to answer (45 if you send more info). The app shows "Response due by" and puts a badge on Home if 35 days pass with no answer.</p>
+    <button class="full bigbtn" data-a="saveMailed">Save</button>`);
+}
+let mailTargets = [];
 function disputeSheet(id){
   const d = findDispute(id); if(!d) return; const it = findItem(d.itemId); if(!it) return;
+  const st = disputeState(d);
+  const R = [['', 'Still waiting'], ['removed', 'Deleted'], ['corrected', 'Updated'], ['verified', 'Verified (no change)'], ['noanswer', 'No answer']];
+  const sc = $('#sheet').classList.contains('open') ? $('#sheet').scrollTop : 0;
   openSheet(toName(it, d.to), `
-    <div class="small muted">${esc(itemName(it))} · ${LETTERS[d.kind]}</div>
+    <div class="small muted">${esc(itemName(it))} · ${esc(LETTERS[d.kind])}</div>
+    ${stepper(st.step)}
     <div class="card" style="box-shadow:none;margin-top:10px">
       <div class="row between small"><span class="muted">Mailed</span><b>${fmtDate(d.mailed)}</b></div>
-      <div class="row between small"><span class="muted">Certified #</span><b>${esc(d.cert||'–')}</b></div>
-      <div class="row between small"><span class="muted">Answer due</span><b>${fmtDate(d.due)||'–'}</b></div>
+      <div class="row between small"><span class="muted">Tracking #</span><b>${esc(d.cert||'–')}</b></div>
+      <div class="row between small"><span class="muted">Response due by</span><b>${fmtDate(d.due)||'–'}${!d.result ? ' (' + daysLeftTxt(d) + ')' : ''}</b></div>
     </div>
+    ${!d.result && FOLLOWUP_KINDS.includes(d.kind) ? `<button class="full btn2" data-a="moreInfo" data-id="${d.id}">${d.more ? '✓ I sent more info later (45 days)' : 'I sent them more info later (+15 days)'}</button>` : ''}
+    ${st.overdue ? `<div class="rec bad">${IC.shield}<div><h4>No answer after 35 days</h4><p>Send the follow-up letter. Info that can't be verified in time must be deleted.</p></div></div>
+      <button class="full bigbtn" style="margin-top:8px" data-a="letter" data-id="${it.id}" data-k="noanswer" data-to="${d.to}" data-d="${d.id}">Open follow-up letter</button>` : ''}
     <label>What came back?</label>
-    <select id="r_result"><option value="">Still waiting</option>${Object.entries(RESULTS).map(([k,l])=>`<option value="${k}" ${d.result===k?'selected':''}>${k==='verified'?'Verified, no change':l}</option>`).join('')}</select>
-    <label>Date of the answer</label><input id="r_date" type="date" value="${esc(d.resultDate||today())}">
-    <label>Certified number</label><input id="r_cert" inputmode="numeric" value="${esc(d.cert)}">
-    <label>Notes</label><textarea id="r_notes">${esc(d.notes)}</textarea>
-    <button class="full" style="margin-top:12px" data-a="saveResult" data-id="${id}">Save</button>
-    <div class="grid2" style="margin-top:8px"><button class="btn2" data-a="letter" data-id="${it.id}" data-k="${d.kind}" data-to="${d.to}">View letter</button><button class="btn2" data-a="item" data-id="${it.id}">Open item</button></div>
-    <button class="full btn2" style="margin-top:8px" data-a="cfpb" data-id="${id}">Write my CFPB complaint</button>
+    <div class="ans two">${R.map(([v,l]) => `<button type="button" data-a="setResult" data-id="${d.id}" data-v="${v}" class="${(d.result||'')===v?'on':''}">${l}</button>`).join('')}</div>
+    ${d.result === 'verified' ? `<div class="rec warn">${IC.shield}<div><h4>Verified, no change</h4><p>Ask how they verified it (FCRA §611(a)(7)). If it's still wrong, file a complaint with the CFPB.</p></div></div>
+      ${d.to in BUREAUS ? `<button class="full bigbtn" style="margin-top:8px" data-a="letter" data-id="${it.id}" data-k="mov" data-to="${d.to}" data-d="${d.id}">Write method-of-verification letter</button>` : ''}
+      <a class="btn btn2 full bigbtn" style="margin-top:8px" href="${CFPB_URL}" target="_blank" rel="noopener">Open consumerfinance.gov/complaint</a>
+      <button class="full btn2" style="margin-top:8px" data-a="cfpb" data-id="${id}">Write my complaint text</button>` : ''}
+    <label>Tracking number</label><input id="r_cert" inputmode="numeric" value="${esc(d.cert)}" onchange="saveDisputeField('${d.id}','cert',this.value)">
+    <label>Notes (optional)</label><textarea id="r_notes" onchange="saveDisputeField('${d.id}','notes',this.value)">${esc(d.notes)}</textarea>
+    <div class="grid2" style="margin-top:10px"><button class="btn2" data-a="letter" data-id="${it.id}" data-k="${d.kind}" data-to="${d.to}" ${d.kind==='mov'||d.kind==='noanswer' ? '' : ''}>View letter</button><button class="btn2" data-a="item" data-id="${it.id}">Open item</button></div>
+    ${d.result !== 'verified' ? `<button class="full btn2" style="margin-top:8px" data-a="cfpb" data-id="${id}">Write my CFPB complaint</button>` : ''}
     <button class="full btn-bad" style="margin-top:8px" data-a="delDispute" data-id="${id}">Delete this record</button>`);
+  if(sc) $('#sheet').scrollTop = sc;
 }
+function saveDisputeField(id, k, v){ const d = findDispute(id); if(d){ d[k] = String(v || '').trim(); save(); } }
 function cfpbSheet(id){
   const d = findDispute(id); const it = d && findItem(d.itemId); if(!it) return;
   const all = S.disputes.filter(x => x.itemId === it.id);
   const text = `Company: ${toName(it, d.to)}
 
 What happened:
-${itemName(it)} (${TYPES[it.type]}) appears on my credit report${it.reportedAs ? ' as "' + it.reportedAs + '"' : ''}. ${it.mine === 'no' ? 'This account is not mine.' : 'This information is inaccurate.'}${it.whatWrong ? ' ' + it.whatWrong : ''}
+${itemName(it)} (${TYPES[it.type]}) appears on my credit report${it.reportedAs ? ' as "' + it.reportedAs + '"' : ''}. ${it.type === 'inquiry' ? 'I did not apply for credit with this company or give it permission to check my credit.' : it.mine === 'no' ? 'This account is not mine.' : wrongSentence(it)}
 
 ${all.map(x => `On ${fmtLong(x.mailed)} I mailed a dispute to ${toName(it, x.to)} by certified mail${x.cert ? ' (' + x.cert + ')' : ''}. ${x.result ? 'Result: ' + RESULTS[x.result].toLowerCase() + (x.resultDate ? ' on ' + fmtLong(x.resultDate) : '') + '.' : 'I have not received an answer.'}`).join('\n')}
-${it.proof ? '\nI sent this proof: ' + it.proof.split('\n').join('; ') + '.\n' : ''}
+${proofList(it,{}).length ? '\nI sent this proof: ' + proofList(it,{}).join('; ') + '.\n' : ''}
 What I want: correct or delete this item from my credit reports and send me written confirmation.`;
   openSheet('CFPB complaint', `
-    <p class="small muted">File at consumerfinance.gov/complaint after 45 days, or once the bureau has answered. Paste this in and attach your letters, proof and certified receipts (up to 50 pages). You generally get one complaint per problem, so make it complete.</p>
+    <a class="btn btn2 full" href="${CFPB_URL}" target="_blank" rel="noopener" style="margin-bottom:8px">Open consumerfinance.gov/complaint</a>
+    <p class="small muted">File after 45 days, or once the bureau has answered. Paste this in and attach your letters, proof and certified receipts (up to 50 pages). You generally get one complaint per problem, so make it complete.</p>
     <div class="paper" style="white-space:pre-wrap;font:13px/1.45 Georgia,serif" id="cfpbText">${esc(text)}</div>
     <button class="full" style="margin-top:12px" data-a="copyCfpb">${IC.copy}Copy</button>`);
 }
@@ -1110,20 +1652,19 @@ function accountSheet(id, pre){
 }
 function profileSheet(){
   const p = S.profile;
-  openSheet('My info', `
-    <p class="small muted">This goes on your letters and stays on this phone. Only the last 4 of your SSN is saved; you write the full number by hand.</p>
-    <label>Full legal name</label><input id="p_name" value="${esc(p.name)}">
-    <label>Street address</label><input id="p_addr1" value="${esc(p.addr1)}">
-    <div class="grid2"><div><label>City</label><input id="p_city" value="${esc(p.city)}"></div><div><label>State</label><input id="p_state" value="${esc(p.state)}" maxlength="2" placeholder="AZ"></div></div>
-    <div class="grid2"><div><label>ZIP</label><input id="p_zip" inputmode="numeric" value="${esc(p.zip)}"></div><div><label>Date of birth</label><input id="p_dob" type="date" value="${esc(p.dob)}"></div></div>
-    <label>SSN last 4</label><input id="p_ssn4" inputmode="numeric" maxlength="4" value="${esc(p.ssn4)}">
-    <label>Previous addresses, past 2 years (optional)</label><textarea id="p_prevAddr">${esc(p.prevAddr)}</textarea>
-    <div class="grid2"><div><label>Phone (optional)</label><input id="p_phone" inputmode="tel" value="${esc(p.phone)}"></div><div><label>Email (optional)</label><input id="p_email" inputmode="email" value="${esc(p.email)}"></div></div>
-    <label>Report number (optional)</label><input id="p_reportNo" value="${esc(p.reportNo)}">
+  openSheet('My info (settings)', `
+    <div class="rec info" style="margin-top:0">${IC.shield}<div><h4>Save once, used on every letter</h4><p>Stays only on this phone. Only the last 4 of your SSN is kept, never the full number. You write the full number on the letter by hand.</p></div></div>
+    <label>Full legal name</label><input id="p_name" autocomplete="name" value="${esc(p.name)}">
+    <label>Current street address</label><input id="p_addr1" autocomplete="address-line1" value="${esc(p.addr1)}">
+    <div class="grid2"><div><label>City</label><input id="p_city" autocomplete="address-level2" value="${esc(p.city)}"></div><div><label>State</label><input id="p_state" autocomplete="address-level1" value="${esc(p.state)}" maxlength="2" placeholder="AZ"></div></div>
+    <div class="grid2"><div><label>ZIP</label><input id="p_zip" inputmode="numeric" autocomplete="postal-code" value="${esc(p.zip)}"></div><div><label>Date of birth</label><input id="p_dob" type="date" value="${esc(p.dob)}"></div></div>
+    <div class="grid2"><div><label>SSN, last 4 only</label><input id="p_ssn4" inputmode="numeric" autocomplete="off" value="${esc(p.ssn4)}" placeholder="1234" oninput="this.value=this.value.replace(/\\D/g,'').slice(-4)"></div><div><label>Phone</label><input id="p_phone" inputmode="tel" autocomplete="tel" value="${esc(p.phone)}"></div></div>
+    <label>Previous address (if you moved in the last 2 years)</label><textarea id="p_prevAddr" style="min-height:60px" placeholder="Street, City, State ZIP">${esc(p.prevAddr)}</textarea>
+    <label>Email (optional)</label><input id="p_email" inputmode="email" autocomplete="email" value="${esc(p.email)}">
     <label>Your signature</label>
     ${p.sig ? `<div style="background:#fff;border-radius:12px;padding:8px;border:1px solid var(--line)"><img src="${p.sig}" style="height:60px;display:block"></div><button class="btn2 btn-sm" style="margin-top:8px" data-a="sigClear">Redraw signature</button>`
     : `<canvas class="sigpad" id="sigpad"></canvas><div class="row between" style="margin-top:6px"><span class="tiny muted">Sign with your finger. It prints on every letter.</span><button class="btn2 btn-sm" data-a="sigReset">Clear</button></div>`}
-    <button class="full" style="margin-top:16px" data-a="saveProfile">Save</button>`);
+    <button class="full bigbtn" style="margin-top:16px" data-a="saveProfile">Save My info</button>`);
   if(!p.sig) setupSigPad();
 }
 let sigDirty = false;
@@ -1215,7 +1756,7 @@ function findReport(id){ return S.reports.find(r => r.id === id); }
 function scanSheet(rid, scrollTo){
   const r = (rid && findReport(rid)) || S.reports[0];
   refreshReport(r);
-  openSheet(S.reports.length ? 'My reports' : 'Scan my report', `
+  openSheet(S.reports.length ? 'My reports' : 'Upload my report', `
     ${S.reports.length ? `<label style="margin-top:0">Saved on this phone</label>
     <div class="list">${S.reports.map(x => { const done = x.hits.filter(h => h.itemId && findItem(h.itemId)).length;
       return `<div class="li tap" data-a="openReport" data-r="${x.id}" style="${r && r.id===x.id ? 'background:var(--bg);border-radius:10px' : ''}"><div class="grow"><div class="t">${esc(BUREAUS[x.bureau] ? BUREAUS[x.bureau].name : 'Report')} · ${fmtDate(x.date)}</div><div class="small muted">${esc(x.name||'')} · ${x.hits.length} lines · ${done} added</div></div>${r && r.id===x.id ? '<span class="pill">Open</span>' : ''}</div>`; }).join('')}</div>
@@ -1585,6 +2126,7 @@ function findHits(text){
   return hits.slice(0, 150);
 }
 function analyze(text, name){
+  text = redact(text); /* never keep full account numbers or SSNs */
   const low = text.toLowerCase();
   const found = S.accounts.filter(a => a.name && low.includes(a.name.toLowerCase().split(' ')[0]));
   const missing = S.accounts.filter(a => !found.includes(a));
@@ -1607,20 +2149,28 @@ function reportHtml(r){
   const bname = BUREAUS[r.bureau] ? BUREAUS[r.bureau].name : 'Report';
   return `
     <div class="row between"><h3 style="margin:0">${esc(bname)} · ${fmtDate(r.date)}</h3><button class="btn-sm" data-a="delReport" data-r="${r.id}" style="color:var(--bad)">Delete report</button></div>
-    <div class="rec info" style="margin-top:10px">${IC.shield}<div><h4>${r.hits.length ? (r.v ? `${r.hits.length} negative item${r.hits.length > 1 ? 's' : ''} found` : r.hits.length + ' lines look negative') : 'No negative items found'}</h4><p>${Object.entries(counts).map(([k,n])=>`${TYPES[k]}: ${n}`).join(' · ') || 'Read the report yourself too; layouts vary.'} ${r.v ? 'Each account is one card. Tap Add and the details from the report are filled in for you; just answer the questions.' : 'This report was scanned with the old scanner. Scan it again to have each item filled in for you.'}</p></div></div>
+    <div class="rec info" style="margin-top:10px">${IC.shield}<div><h4>${r.hits.length ? (r.v ? `${r.hits.length} negative item${r.hits.length > 1 ? 's' : ''} found` : r.hits.length + ' lines look negative') : 'No negative items found'}</h4><p>${Object.entries(counts).map(([k,n])=>`${TYPES[k]}: ${n}`).join(' · ') || 'Read the report yourself too; layouts vary.'} ${r.v ? 'Hard inquiries are listed first. Tap "Start a dispute?" and answer a few taps; the details from the report are filled in for you.' : 'This report was scanned with the old scanner. Scan it again to have each item filled in for you.'}</p></div></div>
     ${(r.found||[]).length || (r.missing||[]).length ? `<p class="small"><b>Your accounts seen in this report:</b> ${(r.found||[]).map(esc).join(', ') || 'none matched by name'}${(r.missing||[]).length ? `<br><b>Not seen:</b> ${r.missing.map(esc).join(', ')} (names may be shortened on reports)` : ''}</p>` : ''}
-    <p class="small muted">Look for accounts you don't recognize: those are worth disputing first.</p>
-    ${r.hits.map((h,i)=>{ const it = h.itemId && findItem(h.itemId), dr = S.drafts['hit:'+r.id+':'+i];
-      return `<div class="hit" id="hit_${i}"><div class="row between"><span class="row" style="gap:8px;min-width:0;flex:1;flex-wrap:nowrap"><span class="pill ${h.type==='inquiry'?'info':'amber'}">${TYPES[h.type]}</span>${h.title ? `<b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.title)}</b>` : ''}</span>${it
+    ${(() => { const keys = new Set(r.hits.filter(h => h.type === 'inquiry').map(h => inqKey(h.creditor, h.fields && h.fields.dofd)));
+      const inqs = allInquiries().filter(e => keys.has(e.key));
+      return inqs.length ? `<h3 style="margin:16px 0 8px">Hard inquiries on this report (${inqs.length})</h3>
+      <button class="full bigbtn" data-a="reviewInqReport" data-r="${r.id}">Review all inquiries</button>
+      <div class="list" style="margin-top:6px">${inqs.map(inqRow).join('').replace(/data-a="inqOpen"/g, 'data-a="inqOpen" data-r="' + r.id + '"')}</div>` : ''; })()}
+    ${r.hits.some(h => h.type !== 'inquiry') ? `<h3 style="margin:18px 0 4px">Other negative items</h3><p class="small muted" style="margin:0 0 4px">Look for accounts you don't recognize: those are worth disputing first.</p>` : ''}
+    ${r.hits.map((h,i)=>{ if(h.type === 'inquiry') return ''; const it = h.itemId && findItem(h.itemId), dr = S.drafts['hit:'+r.id+':'+i];
+      return `<div class="hit" id="hit_${i}"><div class="row between"><span class="row" style="gap:8px;min-width:0;flex:1;flex-wrap:nowrap"><span class="pill amber">${TYPES[h.type]}</span>${h.title ? `<b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.title)}</b>` : ''}</span>${it
         ? `<span class="row" style="gap:6px"><span class="pill">Added ✓</span><button class="btn-sm" data-a="item" data-id="${it.id}">Open</button></span>`
-        : `<button class="btn-sm" data-a="addFromHit" data-r="${r.id}" data-i="${i}" style="white-space:nowrap;flex:none">${dr ? 'Continue' : '+ Add'}</button>`}</div><code>${esc(h.ctx)}</code></div>`; }).join('')}`;
+        : `<button class="btn-sm" data-a="addFromHit" data-r="${r.id}" data-i="${i}" style="white-space:nowrap;flex:none">${dr ? 'Continue' : 'Start a dispute?'}</button>`}</div><code>${esc(h.ctx)}</code></div>`; }).join('')}`;
 }
 
 /* ===================== Actions ===================== */
 function collectItem(id){
   const it = id ? findItem(id) : {id:uid(), created:today(), status:''};
-  ITEM_FIELDS.forEach(k => { const el = document.getElementById('f_'+k); if(el) it[k] = el.value.trim(); });
-  it.bureaus = {eq:$('#f_b_eq').checked, ex:$('#f_b_ex').checked, tu:$('#f_b_tu').checked};
+  const f = formSnapshot();
+  ITEM_FIELDS.forEach(k => { if(f[k] !== undefined) it[k] = k === 'story' ? f[k].trim() : String(f[k]).trim(); });
+  if(f.type === 'personal') it.whatWrong = (f.whatWrong || '').trim();
+  it.last4 = cleanLast4(it.last4);
+  it.bureaus = f.bureaus;
   return it;
 }
 function currentLetter(){
@@ -1629,8 +2179,9 @@ function currentLetter(){
 }
 function allLetters(itemId){
   const it = findItem(itemId);
-  return lettersFor(it).map(l => buildLetter(it, l.kind, l.to, l.did ? findDispute(l.did) : null));
+  return lettersFor(it).filter(l => !l.sent).map(l => buildLetter(it, l.kind, l.to, l.did ? findDispute(l.did) : null));
 }
+const readyBuilt = () => readyLetters().map(l => buildLetter(l.it, l.kind, l.to, l.did ? findDispute(l.did) : null));
 const fileName = (it, extra) => `${(it.creditor||'letter').replace(/[^A-Za-z0-9]+/g,'-')}-${extra}-${today()}.pdf`;
 const A = {
   tab(d){ tab = d.k; page = null; render(); },
@@ -1645,7 +2196,12 @@ const A = {
   seg(d, e){ const btn = e.target.closest('button'), wrap = btn.parentElement; wrap.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn)); document.getElementById(wrap.dataset.seg).value = btn.dataset.v;
     if(wrap.dataset.seg === 'a_type'){ const l = document.getElementById('lbl_limit'); if(l) l.textContent = btn.dataset.v === 'loan' ? 'Original amount' : 'Credit limit'; }
     if(wrap.dataset.seg === 'scan_b'){ S.scanBureau = btn.dataset.v; save(); }
+    if(wrap.dataset.seg.startsWith('f_')){ itemFormToggle(); gwRegen(); }
     saveDraft(); },
+  chip(d, e){ const btn = e.target.closest('button'), wrap = btn.parentElement; btn.classList.toggle('on');
+    document.getElementById(wrap.dataset.chips).value = [...wrap.querySelectorAll('button.on')].map(b => b.dataset.v).join(',');
+    itemFormToggle(); gwRegen(); saveDraft(); },
+  gwRewrite(){ gwRegen(true); },
   addItem(){ openItemForm('Add an item', {id:'', type:'late', bureaus:{eq:true,ex:true,tu:true}}, 'new'); },
   editItem(d){ const it = findItem(d.id); if(it) openItemForm('Edit item', it, 'edit:' + it.id); },
   discardDraft(d){ const key = draftKey || d.k, back = sheetReturn; dropDraft(d.k);
@@ -1653,14 +2209,23 @@ const A = {
     else if(key.startsWith('hit:')){ const [, r, i] = key.split(':'); A.addFromHit({r, i}); } else if(back) back(); },
   saveItem(d){
     const key = draftKey, back = sheetReturn;
+    const warns = formWarnings(formSnapshot());
+    if(warns.length){ showWarn(); toast(warns[0]); const w = $('#f_warn'); if(w) w.scrollIntoView({block:'center'}); return; }
+    if(!val('f_creditor')){ const det = $('#f_details'); if(det) det.open = true; toast('Add the company name'); return; }
     const it = collectItem(d.id);
-    if(!it.creditor){ toast('Add the company name'); return; }
     if(!d.id) S.items.unshift(it);
-    if(key && key.startsWith('hit:')){ const [, r, i] = key.split(':'); const rep = findReport(r); if(rep && rep.hits[+i]) rep.hits[+i].itemId = it.id; }
+    if(key && key.startsWith('hit:')){ const [, r, i] = key.split(':'); const rep = findReport(r); if(rep && rep.hits[+i]) rep.hits[+i].itemId = it.id; tab = 'items'; }
     if(key) delete S.drafts[key];
-    save(); render();
-    if(back){ back(); toast('Item saved. Keep adding from your report.'); return; }
-    closeSheet(); go({type:'item', id:it.id});
+    save();
+    if(it.type === 'inquiry' && !inqVerdict(it)){
+      page = null; render();
+      const e = allInquiries().find(x => x.itemId === it.id); if(e){ startInq([e.key]); return; }
+    }
+    const ls = lettersFor(it).filter(l => !l.sent), gw = ls.find(l => l.kind === 'goodwill');
+    closeSheet();
+    if(gw){ tab = 'letters'; go({type:'letter', id:it.id, kind:'goodwill', to:gw.to}); toast('Your goodwill letter is ready'); return; }
+    if(back && !ls.length){ render(); back(); toast('Saved. Keep going with your report.'); return; }
+    go({type:'item', id:it.id}); toast(ls.length ? `${ls.length} letter${ls.length > 1 ? 's' : ''} ready` : 'Saved');
   },
   delItem(d){ if(!confirm('Delete this item and its dispute records?')) return; delete S.drafts['edit:'+d.id]; S.items = S.items.filter(i=>i.id!==d.id); S.disputes = S.disputes.filter(x=>x.itemId!==d.id); save(); closeSheet(); page = null; render(); },
   item(d){ closeSheet(); go({type:'item', id:d.id}); },
@@ -1669,22 +2234,57 @@ const A = {
   toggleCover(d, e){ S.printCover = e.target.checked; save(); },
   printOne(){ const L = currentLetter(); if(L) printPages(docsFor([L], S.printCover)); },
   printAll(d){ printPages(docsFor(allLetters(d.id), S.printCover)); },
+  printReady(){ printPages(docsFor(readyBuilt(), S.printCover)); },
+  pdfReady(){ sharePdf(docsFor(readyBuilt(), S.printCover), `letters-${today()}.pdf`); },
   pdfOne(){ const L = currentLetter(); if(L) sharePdf(docsFor([L], S.printCover), fileName(L.item, toName(L.item, L.toKey).replace(/\s+/g,''))); },
   pdfAll(d){ sharePdf(docsFor(allLetters(d.id), S.printCover), fileName(findItem(d.id), 'all-letters')); },
   async copy(){ const L = currentLetter(); try{ await navigator.clipboard.writeText(L.text); toast('Letter copied'); }catch(e){ toast('Couldn\'t copy on this device'); } },
-  mailed(){ mailedSheet(); },
+  check(d, e){ const k = d.k; S.checks[k] = S.checks[k] || {}; S.checks[k][d.c] = e.target.checked; save(); },
+  mailed(){ const p = page; if(p && p.type === 'letter') mailedSheet([{itemId:p.id, kind:p.kind, to:p.to, did:p.did}]); },
+  mailedAll(d){ const it = findItem(d.id); if(!it) return; const t = lettersFor(it).filter(l => !l.sent).map(l => ({itemId:it.id, kind:l.kind, to:l.to, did:l.did})); if(t.length) mailedSheet(t); },
   saveMailed(){
-    const p = page; const mailed = val('m_date') || today();
-    const days = p.kind==='block605B' ? 10 : p.kind==='mov' ? 20 : ['goodwill','payfordelete'].includes(p.kind) ? 30 : 35;
-    S.disputes.push({id:uid(), itemId:p.id, kind:p.kind, to:p.to, mailed, cert:val('m_cert'), due:addDays(mailed, days), result:''});
-    if(p.did){ const prev = findDispute(p.did); if(prev) prev.followed = true; }
-    save(); closeSheet(); go({type:'item', id:p.id}); toast('Saved. The countdown has started.');
+    const mailed = val('m_date') || today(), cert = val('m_cert');
+    let due = '';
+    mailTargets.forEach(t => {
+      due = addDays(mailed, baseDays(t.kind));
+      S.disputes.push({id:uid(), itemId:t.itemId, kind:t.kind, to:t.to, mailed, cert, due, result:''});
+      if(t.did){ const prev = findDispute(t.did); if(prev){ prev.followed = true; if(t.kind === 'noanswer' && !prev.result){ prev.result = 'noanswer'; prev.resultDate = mailed; } } }
+    });
+    mailTargets = []; save(); closeSheet();
+    tab = 'letters'; dFilter = 'wait'; page = null; render();
+    toast(`Saved. Response due by ${fmtDate(due)}`);
   },
   dispute(d){ disputeSheet(d.id); },
-  saveResult(d){ const x = findDispute(d.id); x.result = val('r_result'); x.resultDate = x.result ? val('r_date') : ''; x.notes = val('r_notes'); x.cert = val('r_cert');
+  setResult(d){ const x = findDispute(d.id); if(!x) return; x.result = d.v; x.resultDate = d.v ? today() : '';
     const it = findItem(x.itemId);
-    if((x.result === 'removed' || x.result === 'corrected') && it && !itemDone(it) && S.disputes.filter(y=>y.itemId===it.id && y.to in BUREAUS && !y.result).length === 0 && confirm('Mark the whole item as removed?')) it.status = 'removed';
-    save(); closeSheet(); render(); if(x.result==='verified') toast('Open the item for the follow-up letter'); },
+    if((x.result === 'removed' || x.result === 'corrected') && it && !itemDone(it) && S.disputes.filter(y=>y.itemId===it.id && y.to in BUREAUS && !y.result).length === 0 && confirm('All letters for this item are answered. Mark the item as removed?')) it.status = 'removed';
+    save(); render(); disputeSheet(x.id); },
+  moreInfo(d){ const x = findDispute(d.id); if(!x) return; x.more = !x.more; x.due = addDays(x.mailed, baseDays(x.kind) + (x.more ? 15 : 0)); save(); render(); disputeSheet(x.id); toast(x.more ? `Due date moved to ${fmtDate(x.due)}` : 'Back to 30 days'); },
+  /* hard inquiries */
+  reviewInq(){ const all = allInquiries(); if(!all.length){ toast('Upload a report first'); return; }
+    const open = all.filter(e => { const it = e.itemId && findItem(e.itemId); const v = it ? inqVerdict(it) : ''; return !v || v === 'unsure'; });
+    startInq((open.length ? open : all).map(e => e.key)); },
+  reviewInqReport(d){ const r = findReport(d.r); if(!r) return; const keys = [...new Set(r.hits.filter(h => h.type === 'inquiry').map(h => inqKey(h.creditor, h.fields && h.fields.dofd)))];
+    startInq(keys, () => scanSheet(r.id)); },
+  inqOpen(d){ const r = d.r && findReport(d.r); startInq([d.k], r ? () => scanSheet(r.id) : null); },
+  inqItem(d){ const e = allInquiries().find(x => x.itemId === d.id); if(e) startInq([e.key]); },
+  inqAns(d){ const e = allInquiries().find(x => x.key === d.k); if(!e) return; const it = ensureInqItem(e);
+    it[d.f] = d.v; it.inqLater = false; save(); render(); inqSheet(true); },
+  inqOpt(d){ const it = findItem(d.id); if(!it) return; it.opt = it.opt || {};
+    const tos = d.k === 'block605B' ? ALL3 : ['creditor']; const on = !tos.every(t => it.opt[optKey(d.k, t)]);
+    tos.forEach(t => it.opt[optKey(d.k, t)] = on); save(); render(); inqSheet(true); toast(on ? 'Added to your letters' : 'Removed'); },
+  inqLater(d){ const it = findItem(d.id); if(it){ it.inqLater = true; save(); } A.inqNext(); },
+  inqNext(){ if(!inqQ) return; if(inqQ.i + 1 < inqQ.keys.length){ inqQ.i++; inqSheet(); } else inqFinish(); },
+  inqPrev(){ if(inqQ && inqQ.i > 0){ inqQ.i--; inqSheet(); } },
+  inqDone(){ inqFinish(); },
+  /* optional and hand-picked letters */
+  optAdd(d){ const it = findItem(d.id); if(!it) return; it.opt = it.opt || {};
+    recommend(it).letters.filter(l => l.optional && l.kind === d.k).forEach(l => it.opt[optKey(l.kind, l.to)] = true); save(); render(); toast('Added to your letters'); },
+  pickLetter(d){ pickLetterSheet(d.id); },
+  pickKind(d){ const it = findItem(d.id); if(!it) return; const c = conflictsFor(it, d.k);
+    if(c.length){ openSheet('That letter doesn\'t match', `<div class="rec bad" style="margin-top:0">${IC.shield}<div><h4>Can't make this letter</h4><p>${esc(c.join(' '))}</p></div></div><p class="small muted">A letter that says something untrue can get your dispute thrown out. If your answer was wrong, change it and the app picks again.</p><button class="full bigbtn" data-a="${it.type==='inquiry'?'inqItem':'editItem'}" data-id="${it.id}">Change my answers</button><button class="full btn2 bigbtn" style="margin-top:8px" data-a="closeSheet">OK</button>`); return; }
+    it.opt = it.opt || {}; const tos = targetsFor(it, d.k); tos.forEach(t => it.opt[optKey(d.k, t)] = true); save(); closeSheet();
+    go({type:'letter', id:it.id, kind:d.k, to:tos[0]}); },
   delDispute(d){ if(!confirm('Delete this record?')) return; S.disputes = S.disputes.filter(x=>x.id!==d.id); save(); closeSheet(); render(); },
   cfpb(d){ cfpbSheet(d.id); },
   async copyCfpb(){ try{ await navigator.clipboard.writeText($('#cfpbText').textContent); toast('Copied'); }catch(e){ toast('Press and hold to copy'); } },
@@ -1693,7 +2293,7 @@ const A = {
   saveAccount(d){
     const a = d.id ? S.accounts.find(x=>x.id===d.id) : {id:uid()};
     a.type = val('a_type') || 'card'; a.name = val('a_name'); a.balance = num(val('a_balance')); a.limit = num(val('a_limit')); a.minPay = num(val('a_minPay'));
-    a.dueDay = Math.min(31, Math.max(0, parseInt(val('a_dueDay'))||0)); a.last4 = val('a_last4'); a.opened = val('a_opened'); a.autopay = $('#a_autopay').checked;
+    a.dueDay = Math.min(31, Math.max(0, parseInt(val('a_dueDay'))||0)); a.last4 = cleanLast4(val('a_last4')); a.opened = val('a_opened'); a.autopay = $('#a_autopay').checked;
     if(!a.name){ toast('Add a name'); return; }
     if(!d.id) S.accounts.push(a); save(); closeSheet(); render();
   },
@@ -1702,10 +2302,10 @@ const A = {
   sigReset(){ const c = document.getElementById('sigpad'); if(c){ c.getContext('2d').clearRect(0,0,c.width,c.height); sigDirty = false; } },
   sigClear(){ S.profile.sig = ''; save(); profileSheet(); },
   saveProfile(){
-    ['name','addr1','city','state','zip','dob','ssn4','prevAddr','phone','email','reportNo'].forEach(k => S.profile[k] = val('p_'+k));
+    ['name','addr1','city','state','zip','dob','ssn4','prevAddr','phone','email'].forEach(k => { if(document.getElementById('p_'+k)) S.profile[k] = val('p_'+k); });
     S.profile.state = (S.profile.state||'').toUpperCase(); S.profile.ssn4 = (S.profile.ssn4||'').replace(/\D/g,'').slice(-4);
     const c = document.getElementById('sigpad'); if(c && sigDirty) S.profile.sig = trimSig(c);
-    save(); closeSheet(); render(); toast('Saved');
+    save(); closeSheet(); render(); toast('My info saved. Every letter uses it now.');
   },
   addScore(){ scoreSheet(); },
   saveScore(){ const s = {id:uid(), date:val('s_date')||today(), eq:num(val('s_eq'))||'', ex:num(val('s_ex'))||'', tu:num(val('s_tu'))||''}; if(!s.eq && !s.ex && !s.tu){ toast('Enter at least one score'); return; } S.scores.push(s); save(); closeSheet(); render(); },
@@ -1723,10 +2323,12 @@ const A = {
   scanPasted(){ const t = val('scanPaste'); if(!t){ toast('Paste the report text first'); return; } analyze(t, 'Pasted text'); },
   addFromHit(d){
     const r = findReport(d.r); if(!r) return; const i = +d.i, h = r.hits[i]; if(!h) return; const b = r.bureau || 'eq';
+    if(h.type === 'inquiry'){ startInq([inqKey(h.creditor, h.fields && h.fields.dofd)], d.home ? null : () => scanSheet(r.id)); return; }
     const base = Object.assign({id:'', type:h.type, creditor:h.creditor, reportedAs:(h.line||'').slice(0,160)}, h.fields || {}, {bureaus:{eq:b==='eq', ex:b==='ex', tu:b==='tu'}});
     delete base.bureausFromReport;
-    openItemForm('Add an item', base, 'hit:' + r.id + ':' + i);
-    sheetReturn = () => scanSheet(r.id, i);
+    base.last4 = cleanLast4(base.last4);
+    openItemForm('Start a dispute', base, 'hit:' + r.id + ':' + i);
+    if(!d.home) sheetReturn = () => scanSheet(r.id, i);
   }
 };
 function importData(input){
@@ -1743,6 +2345,10 @@ document.addEventListener('click', e => {
 /* Save item drafts as you type */
 ['input','change'].forEach(ev => document.addEventListener(ev, e => { if(draftKey && e.target.closest && e.target.closest('#sheet')) saveDraft(); }));
 window.addEventListener('afterprint', () => { $('#printArea').innerHTML = ''; });
+/* Works offline after the first load */
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 render();
 </script>
 </body>
