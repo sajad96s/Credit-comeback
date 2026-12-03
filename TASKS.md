@@ -12,11 +12,10 @@ Priorities: **P1** next, **P2** should do, **P3** nice to have.
 - **P2 — Remind the owner to save backups** (Learn → Backup); all data is in one browser's storage.
 - **P2 — Add automated tests**, starting with the report parser (sample report text → expected items) and letter generation.
 - **P3 — Consider a `manifest.webmanifest`** for a proper Home Screen install (other apps of the owner have one). Ask first.
-- **P2 — Owner review:** review and merge pull request https://github.com/sajad96s/Credit-comeback/pull/1 (documentation branch `claude/dreamy-ride-9rpsan` → `main`).
 
 ## Completed
 
-- Documentation and handover system (2026-12-03).
+- Documentation and handover system, merged into `main` via https://github.com/sajad96s/Credit-comeback/pull/1 (2026-12-03).
 - My Info, tap-only dispute flows, inquiry review, Letters tracker, offline (2026-12-01).
 - Report scanner by account block; saved reports and autosaved drafts (2026-11-30).
 - First version (2026-11-30).
