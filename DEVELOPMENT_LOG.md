@@ -7,6 +7,7 @@ Newest first.
 - **Created:** `PROJECT_OVERVIEW.md`, `HANDOVER.md`, `DEVELOPMENT_LOG.md`, `ARCHITECTURE.md`, `DESIGN_GUIDELINES.md`, `TASKS.md`, `KNOWN_ISSUES.md`, `SETUP.md`, `AGENTS.md`, `CLAUDE.md`. No app code changed.
 - **Verified:** smoke check only (no test suite): page loads, 5 tabs render, no JavaScript errors.
 - **Branch:** `claude/dreamy-ride-9rpsan`, from `main` at `fe235dd`.
+- **Pull request:** https://github.com/sajad96s/Credit-comeback/pull/1 (opened 2026-12-03 after re-checking: 10 files present, only new Markdown files in the diff, no conflicts with `main`, no sensitive data found). Not merged.
 
 ## 2026-12-01 — My Info, tap-only disputes, inquiries, Letters tracker, offline (`fe235dd`)
 
