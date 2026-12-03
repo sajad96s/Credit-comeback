@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-03 — Documentation pull request merged
+
+- https://github.com/sajad96s/Credit-comeback/pull/1 merged into `main` by Claude Code with the owner's written approval (merge commit `07c15e1`), after re-checking: GitHub merge state clean, no conflicts, 10 new Markdown files only, no app/design/database/deployment files changed, no sensitive data found.
+- **Verified after merge:** all 10 documentation files on `main`; no automated tests exist; smoke check passed (page loads, 5 tabs, no JavaScript errors).
+- **Modified (follow-up docs commit):** `HANDOVER.md`, `TASKS.md`, `DEVELOPMENT_LOG.md`.
+
 ## 2026-12-03 — Documentation and handover system added
 
 - **Created:** `PROJECT_OVERVIEW.md`, `HANDOVER.md`, `DEVELOPMENT_LOG.md`, `ARCHITECTURE.md`, `DESIGN_GUIDELINES.md`, `TASKS.md`, `KNOWN_ISSUES.md`, `SETUP.md`, `AGENTS.md`, `CLAUDE.md`. No app code changed.
